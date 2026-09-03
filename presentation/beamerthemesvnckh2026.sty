@@ -1,0 +1,312 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemesvnckh2026}[Theme Beamer HUST theme]
+\RequirePackage{xcolor}
+\RequirePackage{etoolbox}
+\RequirePackage{calc}
+\RequirePackage{expl3} % For people who uses acient tex
+\RequirePackage{tikz}
+\RequirePackage[auto]{contour}
+\RequirePackage{tgtermes} % For serif?
+\RequirePackage{tgadventor} % For headings
+\RequirePackage{tgheros} % Main font
+\RequirePackage[sortcites, maxcitenames=1, sorting=none]{biblatex}
+\ifPDFTeX
+\RequirePackage{libertinust1math} % Math
+\def\tgadventor{\fontfamily{qag}\selectfont}
+\def\tgheroes{\fontfamily{qhv}\selectfont}
+\else
+\RequirePackage{fontspec}
+\RequirePackage{unicode-math}
+\newfontfamily{\tgadventor}{TeX Gyre Adventor}
+\newfontfamily{\tgheroes}{TeX Gyre Adventor}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
+\setmathfont{TeX Gyre Termes Math}
+\fi
+
+% Custom user commands
+% Nice foot citation commands
+\ExplSyntaxOn
+% Footcite clean up!
+\seq_new:N \footcite_ignore_fields
+\seq_new:N \footcite_ignore_names
+\DeclareDocumentCommand{\FootciteIgnoreField}{m}{
+  \seq_set_from_clist:Nn \footcite_ignore_fields {#1}
+}
+\DeclareDocumentCommand{\FootciteIgnoreName}{m}{
+  \seq_set_from_clist:Nn \footcite_ignore_names {#1}
+}
+\FootciteIgnoreField{eprint,note,url,pages,page}
+\FootciteIgnoreName{translator,editor}
+
+% Basic function, just sort and dump the citation in footnotes!
+\DeclareCiteCommand{\corefootcite}{}{
+  \begingroup
+  \cs_set:cpn {@makefnmark} {[\printfield{labelnumber}]\hfill}
+  \seq_map_function:NN \footcite_ignore_fields \clearfield
+  \seq_map_function:NN \footcite_ignore_names \clearname
+  \footnotetext{\usedriver
+    {\DeclareNameAlias{sortname}{default}}
+  {\thefield{entrytype}}}
+  {}
+  \endgroup
+}{}{}
+
+% Store cited document in a single page
+% Update along with the \fcite command
+% Starred variant doesn't generate [number]
+% in the text
+\seq_new:N \all_cited_keys
+\seq_new:N \cite_seq
+\NewDocumentCommand{\fcite}{sm}{
+  \IfBooleanF{#1}{\cite{#2}}
+  \seq_set_from_clist:Nn \cite_seq { #2 }
+  \seq_gconcat:NNN \all_cited_keys \all_cited_keys \cite_seq
+}
+
+% Command to dump all the footcite and reset
+% the list of references used in the page
+\cs_new:Npn \printfootcites {
+  \seq_if_empty:NF \all_cited_keys {
+    \begingroup
+    \AtNextCite{
+    }%
+    \corefootcite{\seq_use:Nn \all_cited_keys {,}}
+    \endgroup
+    \seq_gclear:N \all_cited_keys
+  }
+}
+\ExplSyntaxOff
+
+% Patch beamer end frames so that it prints citations at the end
+\pretocmd{\endbeamer@frameslide}{\printfootcites}{}{}
+
+% Background related commands
+\NewDocumentCommand{\PgfInsertBackground}{m}{%
+  \begin{tikzpicture}[remember picture, overlay]%
+    \node[anchor=north west, inner sep=0pt, outer sep=0pt]%
+    at (current page.north west) {\pgfuseimage{#1}};%
+\end{tikzpicture}}
+
+\NewDocumentCommand{\InsertFullImage}{O{height=\paperheight}m}{%
+  \begin{tikzpicture}[remember picture, overlay]%
+    \node[anchor=north west, inner sep=0pt, outer sep=0pt]
+    at (current page.north west) {\includegraphics[#1]{#2}};
+\end{tikzpicture}}
+
+% Predefine insert commands for easier handlings
+\providecommand{\insertframetitle}{}
+\providecommand{\insertframesubtitle}{}
+
+% Images, only b, c, and f are used
+\pgfdeclareimage[height=\paperheight]{title-bg}{assets/title-slide-bg.jpg}
+\pgfdeclareimage[height=\paperheight]{normal-bg}{assets/normal-slide-bg.jpg}
+\pgfdeclareimage[height=\paperheight]{aside-bg}{assets/aside-slide-bg.jpg}
+
+% Custom information field
+\ExplSyntaxOn
+\keys_define:nn {svnckh/strings} {
+  author .cs_set:Np = \svnckh_str_author {},
+  author .initial:n = {Student(s)},
+  supervisor .cs_set:Np = \svnckh_str_supervisor {},
+  supervisor .initial:n = {Supervisor},
+  falcuty .cs_set:Np = \svnckh_str_falcuty {},
+  falcuty .initial:n = {Falcuty},
+  date .cs_set:Np = \svnckh_str_date {},
+  date .initial:n = {Date}
+}
+\cs_set:Npn \SetStrings #1 {\keys_set:nn {svnckh/strings} {#1}}
+\SetStrings{}
+
+\cs_set:Npn \insertsupervisor {}
+\cs_set:Npn \insertfalcuty {}
+\cs_set:Npn \supervisor #1 {\cs_gset:Npn \insertsupervisor {#1}}
+\cs_set:Npn \falcuty #1 {\cs_gset:Npn \insertfalcuty {#1}}
+\seq_new:N \svnckh_listsv
+\cs_set:Npn \author #1 {
+  \seq_gput_right:Nn \svnckh_listsv {#1}
+}
+\cs_gset:Npn \printAuthors {\seq_use:Nn \svnckh_listsv {,~}}
+\cs_gset:Npn \printFullAuthors {
+  \begingroup
+  \def\arraystretch{1.1}
+  \begin{tabular}{rl}
+    \contour{primary-outline}{\svnckh_str_author}
+    \seq_map_inline:Nn \svnckh_listsv {
+      & \contour{primary-outline}{##1}               \\
+    }
+    \contour{primary-outline}{\svnckh_str_supervisor} &
+    \contour{primary-outline}{\insertsupervisor}
+    \\
+    \contour{primary-outline}{\svnckh_str_falcuty}    &
+    \contour{primary-outline}{\insertfalcuty}
+    \\
+    \contour{primary-outline}{\svnckh_str_date}       &
+    \contour{primary-outline}{\insertdate}
+  \end{tabular}
+  \endgroup
+}
+\ExplSyntaxOff
+\def\insertauthor{\printAuthors}
+
+% Default strings
+
+% Lenght and margins
+\newlength{\svnckh@margin}
+\newlength{\svnckh@extmargin}
+\setlength{\svnckh@margin}{4.23333mm}
+\setlength{\svnckh@extmargin}{0mm}
+\setbeamersize{
+  text margin left=\dimexpr\svnckh@margin,
+  text margin right=\dimexpr\svnckh@margin,
+}
+
+% Toggl-able contour
+\newif\if@TextContour@
+\@TextContour@true
+\newcommand{\Contour}[2]{%
+  \if@TextContour@%
+  \contour{#1}{#2}%
+  \else%
+  #2\fi%
+}
+
+% This should be easier to re-theme for next year
+\definecolor{primary}{HTML}{8e2528}
+\definecolor{secondary}{HTML}{FCAF17}
+\colorlet{primary-outline}{primary!50!black!}
+\colorlet{frametitle-outline}{black}
+\colorlet{secondary-outline}{secondary!50!black!}
+
+% All the templates
+\setbeamertemplate{theorems}[numbered]
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{caption label separator}{.\space}
+\setbeamertemplate{enumerate item}[square]
+\setbeamertemplate{enumerate subitem}[circle]
+\setbeamertemplate{enumerate subsubitem}[square]
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{} % Delegate the frametitle to <head line>
+\setbeamertemplate{framesubtitle}{} % Delegate the frametitle to <head line>
+\setbeamertemplate{footline}{\vspace*{1cm}} % Avoid background image's footer
+\setbeamertemplate{background}{\pgfuseimage{normal-bg}} % Background image
+
+% Color theme
+\setbeamercolor{block title}{fg=primary}
+\setbeamercolor{item}{fg=primary}
+\setbeamercolor{caption name}{fg=primary}
+\setbeamercolor{qed symbol}{fg=primary}
+\setbeamercolor{frametitle}{fg=white}
+\setbeamercolor{framesubtitle}{fg=white}
+\setbeamercolor{framenumber}{fg=white}
+\setbeamercolor{title}{fg=secondary}
+\setbeamercolor{author}{fg=white}
+\setbeamercolor{bibliography item}{fg=black}
+\setbeamercolor{bibliography entry author}{fg=primary}
+\setbeamercolor{bibliography entry title}{fg=black}
+\setbeamercolor{bibliography entry location}{fg=black}
+\setbeamercolor{bibliography entry note}{fg=primary}
+\setbeamercolor{button}{fg=primary}
+\setbeamercolor{section in toc}{fg=primary}
+\AtBeginDocument{
+  \hypersetup{hidelinks, breaklinks=true, allcolors=primary}
+}
+
+% Font themes
+\setbeamerfont{structure}{series=\bfseries}
+\setbeamerfont{framenumber}{size=\Large, series=\bfseries,
+family=\tgheroes}
+\setbeamerfont{frametitle}{family=\tgadventor}
+\setbeamerfont{framesubtitle}{family=\tgadventor, size=\normalsize}
+\setbeamerfont{title}{family=\tgadventor, series=\bfseries}
+\setbeamerfont{author}{family=\tgadventor, series=\bfseries}
+\usefonttheme[onlymath]{serif}
+\urlstyle{same}
+\def\UrlBreaks{\do\/\do-}
+
+% Title page
+\setbeamertemplate{title page}{%
+  \PgfInsertBackground{title-bg}%
+  \centering%
+  \contour{secondary-outline}{
+    \begin{beamercolorbox}[
+        wd=0.7\textwidth,
+      ]{title}
+      \centering
+      \usebeamerfont{title}
+      \inserttitle
+  \end{beamercolorbox}}
+  \\
+  \smallskip
+  \begin{beamercolorbox}{author}
+    \centering
+    \usebeamerfont{author}
+    \printFullAuthors
+  \end{beamercolorbox}
+}
+
+\ExplSyntaxOn
+% Headline, fram title, page number
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[
+      leftskip=\dimexpr\svnckh@margin + \svnckh@extmargin,
+      rightskip=\svnckh@margin,
+      ht=7.8mm, dp=5mm,
+    ]{frametitle}%
+    \usebeamerfont{frametitle}%
+    \Contour{frametitle-outline}{\insertframetitle}%
+    \str_if_empty:NF \insertframesubtitle {
+      \begingroup%
+      \Contour{black}{\,/\,}
+      \usebeamerfont{framesubtitle}%
+      \Contour{black}{\insertframesubtitle}%
+      \endgroup%
+    }%
+    \hfill%
+    \ifbeamer@noframenumbering\relax\else%
+    \begingroup%
+    \usebeamerfont{framenumber}%
+    \Contour{black}{\insertframenumber}%
+    \Contour{black}{\,/\,}%
+    \Contour{black}{\inserttotalframenumber}%
+    \endgroup%
+    \fi%
+  \end{beamercolorbox}%
+}
+
+% Custom "showoff" frame
+\define@key{beamerframe}{dummy}[false]{}
+\NewDocumentEnvironment{frame-sidebar}{O{dummy}+b}{
+  \begingroup
+  \setlength{\svnckh@extmargin}{60.795mm}
+  \setbeamercolor{frametitle}{fg=primary}
+  \@TextContour@false%
+  \setbeamertemplate{background}{\pgfuseimage{aside-bg}}
+  \begin{frame}[#1]
+    \hfill
+    \begin{minipage}{\dimexpr\textwidth - \svnckh@extmargin}
+      #2
+    \end{minipage}
+  \end{frame}
+  \endgroup
+}{}
+
+% Custom "showoff" frame
+\let\thanks\undefined
+\define@key{beamerframe}{dummy}[false]{}
+\NewDocumentEnvironment{thanks}{+b}{
+  \begingroup
+  \setbeamertemplate{background}{\pgfuseimage{title-bg}}
+  \begin{frame}[plain, noframenumbering]
+    \begin{beamercolorbox}{title}
+      \centering\usebeamerfont{title}
+      \color{secondary}
+      \contour{secondary-outline}{#1}
+    \end{beamercolorbox}
+
+  \end{frame}
+  \endgroup
+}{}
+\ExplSyntaxOff
+
+\endinput

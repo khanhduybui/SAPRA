@@ -1,0 +1,71 @@
+% Luôn load beamer với tỉ lệ 169, vì ảnh nền ở tỉ lệ này!
+% Font chữ tùy tác giả chọn, trong ví dụ này chọn 10pt
+\documentclass[10pt, aspectratio=169]{beamer}
+
+% Gói hỗ trợ tiếng việt, không cần nếu dùng lualatex
+\usepackage[utf8]{inputenc}    % Đảm bảo nhập văn bản UTF-8
+\usepackage[english]{babel}    % Thiết lập ngôn ngữ là tiếng Anh
+\usepackage{booktabs}
+% Load template
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{physics}
+
+% Load template
+\usetheme{svnckh2026}
+
+%% Điền thông tin
+% Lệnh \author có thể dùng nhiều lần để điền nhiều sinh viên
+\title{AGW-SSDN: Adaptive Gabor Wavelet Spectral-Spatial Dense Network for
+Robust Crop-Weed Segmentation in Precision Agriculture}
+\author{Bui Khanh Duy -- 20227104} % <- ngôi sao trang trí
+
+\supervisor{PhD Nguyen Huu Du}
+\falcuty{Faculty of Mathematics and Informatics}
+\date{May 16, 2026}
+
+
+%% Chỉnh cách hiển thị tiêu đề (viêt tắt, thêm hai chấm, etc...)
+% \SetStrings{
+%   author = {Nhóm sinh viên},
+%   supervisor = {Giảng viên hướng dẫn},
+%   falcuty = {Khoa/Viện/Trường},
+%   date = {Ngày báo cáo}
+% }
+
+%% Gói do người dùng tự định nghĩa
+% Phần này không thuộc template
+% tác giả tự dùng gói và câu lệnh của mình
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{duckuments}
+\usepackage{tabularx}
+\usepackage{xurl} % break all urls
+\usepackage{tabularray}
+\usepackage{multicol}
+\newcommand{\D}{\operatorname{d}\!}
+\let\vrb\texttt
+\def\cmd#1{\textbackslash\vrb{#1}}
+% Tài liệu tham khảo
+\addbibresource{refs.bib}
+
+\theoremstyle{definition}
+% \newtheorem{dn}{Định nghĩa}
+\begin{document}
+\maketitle
+\begin{frame-sidebar}
+  \frametitle{CONTENTS}
+  \tableofcontents[hideallsubsections]
+\end{frame-sidebar}
+\AtBeginSection[]
+{
+  \begin{frame-sidebar}
+    \frametitle{CONTENTS}
+    \tableofcontents[currentsection, hideallsubsections]
+  \end{frame-sidebar}
+}
+\input{introduction}
+\input{method}
+\input{experiments}
+\input{results}
+\input{appendix}
+\end{document}

@@ -1,0 +1,23 @@
+{
+  "skill_name": "beamer-slides",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Tạo slide thuyết trình hội thảo từ báo cáo SAPRA trong Report/report.tex. Dùng template HUST Beamer có sẵn ở presentation/Slide_HUST.tex. Tôi cần bài trình bày khoảng 20-25 slide, tiếng Việt, nhấn mạnh kiến trúc SAPRA, kết quả chính, và ablation study.",
+      "expected_output": "File presentation/sapra_presentation.tex hoàn chỉnh, compile được, dùng HUST Beamer theme, tiếng Việt, 20-25 slides với đủ 5 phần (Giới thiệu, Dữ liệu, Phương pháp, Kết quả, Kết luận)",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Làm beamer presentation về SAPRA cho hội nghị khoa học. Cần trình bày trong 20 phút nên khoảng 20-25 slides. Focus vào method và results.",
+      "expected_output": "File presentation/sapra_presentation.tex với đầy đủ preamble HUST, section divider, TOC, thank you page. Các số liệu khớp với report.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Sửa lỗi chính tả trong Report/report.tex, từ 'hiện tại' thành 'hiện nay'",
+      "expected_output": "Skill beamer-slides KHÔNG được kích hoạt — đây là task sửa file report, không phải tạo slide",
+      "files": []
+    }
+  ]
+}

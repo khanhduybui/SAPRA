@@ -1,0 +1,132 @@
+\chapter{Cấu hình thí nghiệm}
+
+\section{Cấu hình dữ liệu và huấn luyện chung}
+
+Các thí nghiệm chính dùng cùng một pipeline dữ liệu và cùng quy trình huấn luyện hai pha. Pha thứ nhất huấn luyện backbone dự báo chuỗi thời gian. Pha thứ hai đóng băng backbone và huấn luyện adapter hậu nghiệm trên đầu ra dự báo nền. Bảng~\ref{tab:appendix-training-config} tóm tắt các tham số chung.
+
+\begin{table}[H]
+\centering
+\caption{Cấu hình huấn luyện chung cho các thí nghiệm chính.}
+\label{tab:appendix-training-config}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Tham số} & \textbf{Giá trị} \\
+\hline
+Seed & 42 \\
+Deterministic mode & Có \\
+Chia dữ liệu & 2025 train/val, 2026 test \\
+Tỷ lệ train/val trong năm 2025 & 90\% / 10\% theo thời gian \\
+Batch size & 64 \\
+Epoch backbone & 25 \\
+Epoch adapter tối đa & 50 \\
+Early stopping adapter & 12 epoch không cải thiện val MAE \\
+Optimizer & AdamW, weight decay $10^{-4}$ \\
+Learning rate backbone / adapter & $10^{-3}$ / $10^{-3}$ \\
+Scheduler backbone & ReduceLROnPlateau, factor 0.5, patience 3 \\
+Scheduler adapter & CosineAnnealingLR, $\eta_{min}=10^{-5}$ \\
+Gradient clipping & 1.0 \\
+Joint fine-tuning & Không dùng trong thí nghiệm chính \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Cấu hình horizon}
+
+Bốn horizon được dùng để kiểm tra hiệu quả của adapter từ dự báo ngắn hạn tới dài hạn. Với horizon 24 giờ, lookback cũng đặt là 24 giờ. Với các horizon dài hơn, lookback đặt là 336 giờ để cung cấp hai tuần lịch sử.
+
+\begin{table}[H]
+\centering
+\caption{Cấu hình lookback--horizon trong thực nghiệm.}
+\label{tab:appendix-horizon-config}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|c|c|l|}
+\hline
+\textbf{Lookback} & \textbf{Horizon} & \textbf{Diễn giải} \\
+\hline
+24 & 24 & Dùng 1 ngày lịch sử để dự báo 1 ngày tiếp theo \\
+336 & 168 & Dùng 2 tuần lịch sử để dự báo 1 tuần tiếp theo \\
+336 & 336 & Dùng 2 tuần lịch sử để dự báo 2 tuần tiếp theo \\
+336 & 720 & Dùng 2 tuần lịch sử để dự báo 30 ngày tiếp theo \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Cấu hình backbone}
+
+Bảng~\ref{tab:appendix-backbone-config} liệt kê các backbone được so sánh trong Chương~4. Tất cả backbone nhận đầu vào dạng $\mathbf{X}\in\mathbb{R}^{L\times 29}$ và dự báo hai kênh mục tiêu AC/DC trong horizon $H$.
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt các backbone trong thí nghiệm.}
+\label{tab:appendix-backbone-config}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Backbone} & \textbf{Cơ chế chính} & \textbf{Tham số chính} \\
+\hline
+DLinear & Tách trend--seasonal bằng moving average và chiếu tuyến tính & Kernel size 25, dùng RevIN \\
+LSTM & Encoder LSTM và linear head nhiều bước & Hidden dim 128, 2 layer, dropout 0.1 \\
+TSMixer & MLP trộn theo trục thời gian và trục biến & 4 mixer block, dùng RevIN \\
+TiDE & Encoder--decoder MLP với residual block & Hidden dim 256, encoder/decoder 2 layer \\
+TimeKAN & Multi-scale pooling và Chebyshev KAN block & $d_{model}=96$, degree 4, scale 1/2/4 \\
+iTransformer & Xem từng biến như một token và attention qua biến & $d_{model}=128$, 4 head, 2 layer \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+\section{Cấu hình Physics-Guided MoE Adapter}
+
+Adapter được giữ cùng cấu hình trên toàn bộ backbone và horizon để phép so sánh phản ánh tính tổng quát của tầng hiệu chỉnh, không phụ thuộc vào tinh chỉnh riêng cho từng mô hình nền.
+
+\begin{table}[H]
+\centering
+\caption{Cấu hình chính của Physics-Guided MoE Adapter.}
+\label{tab:appendix-adapter-config}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Tham số} & \textbf{Giá trị} \\
+\hline
+Hidden dim & 192 \\
+Số expert nhân tính & 3 \\
+Số đầu cộng tính song song & 3 \\
+Số lớp trong expert/head & 3 \\
+Dropout & 0.1 \\
+Expert 0 & Flex gate, hỗ trợ suy giảm dự báo ban đêm \\
+Expert 1 & Scale expert, chỉ khuếch đại dự báo nền \\
+Expert 2 & Bounded gate, hệ số trong $[0{,}1, 2{,}0]$ \\
+Residual scale & 0.7 \\
+Router top-k & 3, tương đương soft routing trên cả ba expert \\
+Daylight threshold & 10 W/m\textsuperscript{2} \\
+Sunrise / sunset trong daylight mask & 5.5 / 18.5 giờ \\
+Mask sharpness & 3.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Cấu hình hàm mất mát adapter}
+
+\begin{table}[H]
+\centering
+\caption{Trọng số các thành phần trong hàm mất mát adapter.}
+\label{tab:appendix-loss-config}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Thành phần} & \textbf{Giá trị} \\
+\hline
+L1 chuẩn hóa & Trọng số mặc định 1.0 \\
+Pinball vùng đỉnh & $\lambda_{peak}=1{,}5$, $\tau=0{,}9$ \\
+Ràng buộc ban đêm & $\lambda_{night}=2{,}5$ \\
+KL với physics prior & $\lambda_{prior}=0{,}2$ \\
+Improvement margin & Trọng số 5.0, margin 0.18 \\
+Gain target toàn batch & Trọng số 8.0, target 0.15 \\
+Gain target ban ngày & Trọng số 4.0, target 0.10 \\
+No-harm loss & Trọng số 0.5, tolerance 500 W \\
+Residual target loss & Trọng số 1.0 \\
+\hline
+\end{tabular}
+\end{table}

@@ -1,0 +1,27 @@
+{
+  "seed": 42,
+  "deterministic": true,
+  "backbones": ["iTransformer", "LSTM", "DLinear", "TSMixer", "TimeKAN", "NHiTS"],
+  "training": {
+    "lookback": 72,
+    "horizon": 48,
+    "batch_size": 16,
+    "backbone_epochs": 25,
+    "adapter_epochs": 50,
+    "early_stop": 12,
+    "precompute_batch_size": 128
+  },
+  "backbone_params": {
+    "hidden_dim": 128,
+    "num_layers": 2,
+    "dropout": 0.1
+  },
+  "adapter_params": {
+    "residual_scale": 1.0,
+    "gate_bias_keep": 0.3,
+    "daily_hidden": 64,
+    "nano_hidden": 16,
+    "regime_hidden": 32,
+    "dropout": 0.1
+  }
+}

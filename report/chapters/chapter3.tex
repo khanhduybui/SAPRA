@@ -1,0 +1,268 @@
+\chapter{Phương pháp đề xuất}
+
+\section{Định nghĩa bài toán}
+
+Báo cáo xét bài toán dự báo công suất nhà máy điện mặt trời trên chuỗi đa biến. Tại mỗi thời điểm $t$, một vector đặc trưng $\mathbf{x}_t \in \mathbb{R}^{D}$ với $D = 29$ biến được ghi nhận, gồm bốn nhóm: bức xạ mặt trời (12 biến từ ba nguồn cảm biến), khí tượng (nhiệt độ, độ ẩm, gió), công suất AC/DC tổng hợp (8 biến thống kê), và đặc trưng thời gian tuần hoàn $(\sin, \cos)$ cho giờ và tháng. Cách bố trí này phản ánh thực tế vận hành: bức xạ là tín hiệu nhân quả mạnh nhất cho công suất phát, khí tượng điều chỉnh hiệu suất chuyển đổi của tấm pin và inverter, còn công suất tổng hợp gần đây ghi lại trạng thái quán tính của hệ thống. Đặc trưng $(\sin, \cos)$ cho giờ và tháng tránh được điểm gián đoạn tại biên chu kỳ ($23$ giờ và $0$ giờ phải gần nhau trong không gian biểu diễn, không xa nhau).
+
+Đầu vào của mô hình là cửa sổ quá khứ độ dài $L$:
+\begin{equation}
+    \mathbf{X}_{t-L+1:t} = [\mathbf{x}_{t-L+1}, \ldots, \mathbf{x}_{t}] \in \mathbb{R}^{L \times D}.
+\end{equation}
+Đầu ra là dự báo nhiều bước trong horizon $H$ tiếp theo trên hai biến mục tiêu (sum AC trung bình và sum DC trung bình theo giờ):
+\begin{equation}
+    \mathbf{Y}_{t+1:t+H} = [\mathbf{y}_{t+1}, \ldots, \mathbf{y}_{t+H}] \in \mathbb{R}^{H \times C}, \qquad C = 2.
+\end{equation}
+Phương pháp được đánh giá ở bốn horizon $H \in \{24, 168, 336, 720\}$ giờ, tương ứng một ngày, một tuần, hai tuần và ba mươi ngày. Cấu hình tham chiếu được dùng để minh họa trong chương này là $L = 336$, $H = 168$: hai tuần lịch sử để dự báo một tuần kế tiếp. Đây là khoảng thời gian phù hợp với chu kỳ lập kế hoạch vận hành lưới điện và đủ dài để buộc mô hình phải xử lý đồng thời nhiều trạng thái thời tiết khác nhau trong cùng một dự báo.
+
+Mục tiêu của mô hình không chỉ dừng ở sai số trung bình thấp. Một dự báo có MAE thấp nhưng thường xuyên cho công suất dương ban đêm hoặc làm trơn các đỉnh nắng vẫn gây khó khăn cho công tác điều độ. Do đó báo cáo đặt thêm các yêu cầu vật lý trực tiếp: công suất ban đêm phải gần không, dự báo phải giữ được chu kỳ ngày--đêm, và các đỉnh trong điều kiện bức xạ cao không bị làm phẳng quá mức.
+
+\section{Tiêu chí đánh giá}
+
+Sai số tổng thể chính được đo bằng MAE trên toàn bộ $N$ mẫu, $H$ bước và $C$ kênh:
+\begin{equation}
+    \mathrm{MAE} = \frac{1}{NHC}\sum_{n,h,c} |\hat{y}_{n,h,c} - y_{n,h,c}|.
+\end{equation}
+Để so sánh giữa các nhà máy có công suất khác nhau, chỉ số nMAE được dùng bằng cách chia MAE cho công suất đỉnh quan sát $P_{peak}$:
+\begin{equation}
+    \mathrm{nMAE} = \frac{\mathrm{MAE}}{P_{peak}}.
+\end{equation}
+
+Ba chỉ số vận hành riêng cho điện mặt trời được bổ sung. Day MAE đo sai số chỉ trên các bước có ánh nắng. Night MAE đo trên các bước ban đêm $[18\text{:}00, 06\text{:}00)$, nơi dự báo lý tưởng phải gần không, do hệ pin quang điện không phát điện khi không có bức xạ. Tỉ lệ vi phạm ban đêm là phần trăm bước ban đêm có dự báo vượt $1{,}000$ W, phản ánh mức độ vi phạm ràng buộc vật lý cứng. Peak MAE đo sai số chỉ trên các mẫu có công suất thực nằm trong phân vị $90$ trở lên, đánh giá khả năng phục hồi đỉnh trong những giờ phát điện tốt nhất. Cuối cùng, mức cải thiện tương đối giữa adapter và backbone được tính:
+\begin{equation}
+    \text{gain}_{\mathrm{MAE}} = \frac{\mathrm{MAE}_{base} - \mathrm{MAE}_{adapter}}{\mathrm{MAE}_{base}}.
+\end{equation}
+Chỉ số này phản ánh trực tiếp giá trị mà tầng hiệu chỉnh tạo ra so với chỉ dùng backbone, là thước đo có ý nghĩa nhất khi đánh giá thiết kế hậu nghiệm.
+
+\section{Tổng quan kiến trúc}
+
+Phương pháp đề xuất được tổ chức thành hai tầng nối tiếp. Tầng thứ nhất là một mô hình dự báo chuỗi đóng vai trò backbone $f_{\theta}$, học các quan hệ thống kê chính từ dữ liệu lịch sử và sinh ra dự báo nền $\mathbf{Y}_{base}$. Tầng thứ hai là một bộ hiệu chỉnh hậu nghiệm $g_{\phi}$, gọi là adapter, nhận dự báo nền cùng các đặc trưng vật lý trích xuất nhân quả từ cửa sổ quá khứ và sinh ra dự báo cuối:
+\begin{equation}
+    \mathbf{Y}_{base} = f_{\theta}(\mathbf{X}), \qquad
+    \hat{\mathbf{Y}} = g_{\phi}(\mathbf{X}, \mathbf{Y}_{base}).
+\end{equation}
+
+Cách thiết kế này tách rạch ròi hai nhiệm vụ. Backbone được toàn quyền tận dụng dữ liệu lịch sử để học biểu diễn chuỗi đa biến. Adapter, ngược lại, không học lại từ đầu mà chỉ chuyên biệt vào việc sửa các sai số có cấu trúc của backbone. Việc này có ba lợi ích thực tiễn. Một là, adapter chỉ phụ thuộc vào đầu ra cuối của backbone chứ không can thiệp vào trạng thái ẩn bên trong, nên cùng một adapter có thể gắn vào nhiều kiến trúc backbone khác nhau mà không cần sửa mã nguồn backbone; tính chất này được kiểm tra trong chương thực nghiệm bằng sáu họ backbone khác nhau. Hai là, hai tầng được huấn luyện riêng nên dự báo nền không bị xáo trộn khi adapter học hiệu chỉnh, giúp việc gỡ lỗi và phân tích hành vi mô hình dễ dàng hơn. Ba là, các sai số có cấu trúc của backbone (công suất dương ban đêm, đỉnh bị làm phẳng) thường gắn với tri thức vật lý cứng, vì vậy adapter là nơi phù hợp để đưa kiến thức miền vào mà không phải bóp méo hàm mất mát của backbone.
+
+Lý do cần một tầng hiệu chỉnh là vì backbone được tối ưu chủ yếu bằng các hàm mất mát dạng trung bình. Với một tập dữ liệu trải dài qua ban ngày và ban đêm, sai số ban đêm cỡ vài trăm watt chỉ chiếm phần nhỏ thang đo so với đỉnh hàng trăm kilowatt nên không bị hàm mất mát phạt đủ mạnh. Tương tự, vì L1 hội tụ về median, dự báo backbone có xu hướng làm trơn các đỉnh nắng cao thay vì bám sát chúng. Những lỗi này có dạng rất rõ ràng và phù hợp để sửa bằng tri thức vật lý, không cần học lại toàn bộ mô hình.
+
+Hình~\ref{fig:overall-architecture} minh họa tổng quan kiến trúc.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/architect.png}
+    \caption{Tổng quan kiến trúc hai tầng. Backbone $f_{\theta}$ sinh dự báo nền $\mathbf{Y}_{base}$ từ cửa sổ quá khứ. Adapter Hybrid hiệu chỉnh hậu nghiệm bằng hai nhánh song song (nhân tính và cộng tính) với một router hoạt động ở mỗi bước thời gian, sau đó nhân với daylight mask dạng vật lý để ép công suất ban đêm về gần không.}
+    \label{fig:overall-architecture}
+\end{figure}
+
+\section{Bộ hiệu chỉnh Hybrid dẫn hướng vật lý}
+\label{sec:adapter}
+
+\subsection{Ý tưởng thiết kế}
+
+Adapter được thiết kế trên hai nguyên tắc xuất phát từ thực tế vận hành nhà máy điện mặt trời.
+
+\textbf{Nguyên tắc thứ nhất: phân tách hiệu chỉnh thành hai nhánh bổ trợ.} Sai số của backbone không đồng nhất. Có những trường hợp backbone đoán đúng hình dạng cong của ngày nắng nhưng thấp hơn thực tế khoảng vài chục phần trăm; ở đây cách sửa tự nhiên là nhân thêm một hệ số. Có những trường hợp khác backbone hoàn toàn bỏ sót một sự kiện ngắn (mây tạm tan, nắng đột ngột tăng) và dự báo gần không trong khi thực tế lại có công suất; ở đây phép nhân không cứu vãn được vì nhân với gần không vẫn ra gần không. Vì vậy adapter phân tách hiệu chỉnh thành thành phần nhân tính điều chỉnh độ lớn của dự báo nền và thành phần cộng tính bù những phần dư mà phép nhân không bắt được. Hai nhánh chạy song song, kết quả cuối là tổng của chúng.
+
+\textbf{Nguyên tắc thứ hai: dẫn hướng bằng tri thức vật lý chứ không hoàn toàn để mạng tự khám phá.} Hành vi của một hệ pin quang điện phân chia tự nhiên thành ba trạng thái vận hành: ban đêm khi không có bức xạ, ban ngày trời quang khi công suất gần đạt giới hạn, và ban ngày nhiều mây khi công suất dao động mạnh. Một hàm hiệu chỉnh duy nhất khó xử lý tốt cả ba trạng thái cùng lúc: đêm cần ép về không, quang cần khuếch đại lên, mây cần điều chỉnh hai chiều. Adapter dùng ba expert chuyên biệt, mỗi expert cho một trạng thái, với một router quyết định mức đóng góp của từng expert cho mỗi mẫu. Tuy nhiên, thay vì để router tự khám phá ra ba trạng thái này từ dữ liệu, adapter cung cấp cho nó các chỉ số vật lý có ý nghĩa rõ ràng và một physics prior tính được từ tri thức miền. Cách này tránh được rủi ro router hội tụ về một phân phối vô nghĩa, đồng thời tăng tính diễn giải vì có thể quan sát trọng số routing để hiểu mô hình đang ở trạng thái nào.
+
+Adapter hoạt động theo các bước sau. Bước 1: trích xuất ba chỉ số vật lý từ cửa sổ quá khứ và xây dựng physics prior $\boldsymbol{\pi}_h$ trên ba trạng thái cho từng bước dự báo. Bước 2: router sinh trọng số $\mathbf{w} \in \mathbb{R}^{H \times 3}$ trên ba expert tại mỗi bước thời gian. Bước 3: ba expert nhân tính sinh các phương án nhân $\hat{\mathbf{y}}^{(i)}_{scale}$ và ba đầu cộng tính sinh các phần bù $\boldsymbol{\delta}^{(i)}$. Bước 4: tổ hợp theo trọng số routing thành $\hat{\mathbf{y}}_{scale}$ và $\boldsymbol{\delta}$. Bước 5: nhân tổng $\hat{\mathbf{y}}_{scale} + \boldsymbol{\delta}$ với daylight mask:
+\begin{equation}
+    \hat{\mathbf{Y}} = \big(\hat{\mathbf{y}}_{scale} + \boldsymbol{\delta}\big) \odot \mathbf{m}.
+\end{equation}
+
+\subsection{Trích xuất chỉ số vật lý}
+
+Trong nhánh hiệu chỉnh, thông tin quá khứ được nén thành một số chỉ số vật lý cô đọng thay vì để adapter tự học lại toàn bộ biểu diễn chuỗi. Thiết kế này có chủ đích: nếu adapter quá mạnh và được phép lặp lại vai trò của backbone, nó dễ trở thành một mô hình dự báo thứ hai; ngược lại, khi chỉ nhận các đại lượng có ý nghĩa vật lý cùng dự báo nền, nó tập trung vào việc sửa các lỗi có cấu trúc.
+
+Gọi $r^{(j)}$ là bức xạ trung bình ở bước trễ $j$ trong cửa sổ gần nhất, lấy trung bình trên các kênh bức xạ. Quy ước $r^{(1)}$ là bước cuối cửa sổ, tức thời điểm hiện tại; $r^{(2)}$ là một giờ trước đó; và $r^{(\tau)}$ là bước cũ nhất trong đoạn xét. Với $\tau = 6$, ba thống kê được tính trên tập $\{r^{(1)}, \ldots, r^{(\tau)}\}$: trung bình $\bar{r}$, độ lệch chuẩn $\tilde{r}$, và giá trị hiện tại $r^{(1)}$.
+
+\textbf{Daylight score} đo mức ánh sáng mặt trời tại thời điểm hiện tại. Đây là tín hiệu trực tiếp nhất cho biết hệ pin có đang trong vùng phát điện hay không:
+\begin{equation}
+    \mathrm{daylight} = \sigma\!\left(\frac{r^{(1)} - \theta_d}{T_d}\right), \qquad \theta_d = 10\;\text{W/m}^2, \quad T_d = 5,
+\end{equation}
+với $\sigma$ là hàm sigmoid. Ngưỡng $\theta_d = 10$ W/m\textsuperscript{2} là mức bức xạ thấp dưới đó tấm pin gần như không sinh dòng quang điện. Sigmoid được dùng thay vì ngưỡng cứng vì giai đoạn chuyển tiếp lúc bình minh và hoàng hôn không phải là một đường thẳng đứng; có khoảng vài chục phút mà bức xạ tăng nhanh từ gần không đến mức phát điện đáng kể, và mô hình cần biểu diễn được khoảng chuyển này.
+
+\textbf{Cloud variability} đo mức dao động bức xạ qua hệ số biến thiên:
+\begin{equation}
+    \mathrm{cloud} = \mathrm{clamp}\!\left(\frac{\tilde{r}}{|\bar{r}| + \epsilon},\, 0,\, 10\right).
+\end{equation}
+Khi mây trôi qua bầu trời, bức xạ trên mặt đất dao động mạnh trong vài phút đến vài chục phút, dù mức trung bình vẫn cao. Hệ số biến thiên (độ lệch chuẩn chia cho trung bình) bắt được loại dao động tỉ lệ này tốt hơn độ lệch chuẩn tuyệt đối, vốn lẫn lộn giữa biến động do mây và biến động do thay đổi vị trí mặt trời trong ngày. Khi bức xạ ổn định (trời quang) chỉ số này thấp; khi bức xạ dao động mạnh do mây qua lại, chỉ số này cao.
+
+\textbf{Ramp score} đo độ lớn trung bình của thay đổi bức xạ giữa các bước liên tiếp:
+\begin{equation}
+    \mathrm{ramp} = \frac{1}{\tau-1} \sum_{j=1}^{\tau-1} |r^{(j)} - r^{(j+1)}| \;\Big/\; \max\!\left(\tfrac{1}{\tau}\textstyle\sum_{j=1}^{\tau}|r^{(j)}|,\, 1\right).
+\end{equation}
+Ramp cao có hai nguyên nhân vật lý chính: hệ đang ở giai đoạn chuyển tiếp sáng sớm hoặc chiều tối khi bức xạ tăng giảm theo góc mặt trời, hoặc đang ở rìa của một đám mây. Cả hai trường hợp đều là tín hiệu rằng dự báo nền có khả năng bị trễ nhịp so với thực tế, nên cần mức độ điều chỉnh cao hơn.
+
+Ba giá trị này tạo thành vector chỉ số $\mathbf{p} = [\mathrm{daylight}, \mathrm{cloud}, \mathrm{ramp}]$.
+
+\subsection{Physics prior}
+
+Từ $\mathbf{p}$ và daylight mask theo từng bước dự báo $m_h$, một physics prior trên ba trạng thái $[\text{đêm}, \text{quang}, \text{mây}]$ được xây dựng cho mỗi bước $h$. Trực giác vật lý là: nếu bước dự báo rơi vào ban đêm thì xác suất trạng thái đêm cao; nếu là ban ngày và bức xạ gần đây ổn định thì xác suất quang cao; nếu là ban ngày nhưng bức xạ dao động hoặc thay đổi nhanh thì xác suất mây cao.
+
+Hai tín hiệu biến động được tổng hợp:
+\begin{equation}
+    s_{cloud} = \sigma\!\left(\tfrac{\mathrm{cloud}-1.0}{0.30}\right), \qquad
+    s_{ramp} = \sigma\!\left(\tfrac{\mathrm{ramp}-0.50}{0.20}\right),
+\end{equation}
+\begin{equation}
+    \begin{aligned}
+    q_h &= m_h \cdot \max(s_{cloud}, s_{ramp}), \\
+    \tilde{\pi}_{h,night} &= 1 - m_h, \\
+    \tilde{\pi}_{h,clear} &= m_h\,(1 - q_h), \\
+    \tilde{\pi}_{h,cloudy} &= q_h.
+    \end{aligned}
+\end{equation}
+Vector $\tilde{\boldsymbol{\pi}}_h$ được chuẩn hóa lại để tổng bằng $1$. Việc lấy maximum thay vì cộng hai tín hiệu biến động phản ánh thực tế: chỉ cần một trong hai dấu hiệu (mây dao động \emph{hoặc} bức xạ thay đổi nhanh) là đủ để tăng xác suất trạng thái mây; nếu cộng lại, hai tín hiệu cùng ở mức trung bình sẽ đẩy trạng thái mây lên quá cao một cách giả tạo. Phân phối $\boldsymbol{\pi}_h$ này không phải là quyết định cuối cùng của router mà chỉ là gợi ý vật lý, được đưa vào hàm mất mát qua một số hạng phân kỳ KL.
+
+\subsection{Router theo bước thời gian}
+
+Router hoạt động ở mỗi bước thời gian của horizon, không phải đưa ra một quyết định duy nhất cho toàn bộ mẫu. Lý do là khi $H$ dài (một tuần hoặc hơn), một dự báo trải qua nhiều ngày và đêm, đi qua nhiều trạng thái khác nhau; một quyết định toàn cục là không đủ để mô tả hành vi của hệ trong khoảng đó.
+
+Tại mỗi bước $h \in \{1, \ldots, H\}$, đầu vào của router gồm: ba chỉ số $\mathbf{p}$ phát đều trên trục thời gian, dự báo nền chuẩn hóa $\mathbf{y}_{base}/\|\mathbf{y}_{base}\|_{\infty}$ tại bước đó, đặc trưng giờ tương lai $(\sin, \cos)$ tính từ giờ ở bước cuối cửa sổ và độ lệch $h$, vị trí tương đối $h/H$, và giá trị daylight mask tại bước đó. Vector này đi qua một MLP hai lớp với LayerNorm, GELU và dropout, sinh ba logit. Phân phối routing $\mathbf{w}_h \in \Delta^{2}$ thu được bằng softmax trên ba logit. Mặc định ba expert đều được giữ trọng số khác không (soft routing), do số expert nhỏ nên thưa hóa top-1 hoặc top-2 không cần thiết và làm gradient mất mịn.
+
+Việc cho phép trọng số khác nhau theo bước cũng giúp chính các đặc trưng giờ tương lai và daylight mask làm tín hiệu cho router tự đẩy trọng số về expert đêm tại các bước rơi vào ban đêm, thay vì áp một quyết định expert cố định cho toàn bộ horizon.
+
+\subsection{Ba expert nhân tính}
+
+Mỗi expert nhận một vector ngữ cảnh $\mathbf{c} = [\mathbf{p}, \mathrm{flatten}(\mathbf{Y}_{base})]$ qua một MLP với LayerNorm và GELU, sinh ra raw output $\mathbf{r}_i \in \mathbb{R}^{H \times C}$. Ba expert áp ba phép biến đổi khác nhau lên raw, được chọn sao cho phạm vi hệ số nhân khớp với hành vi của trạng thái mà expert đó phụ trách.
+
+\textbf{Expert 0 --- trạng thái đêm.} Hàm sigmoid áp lên raw rồi nhân với $s_{max} = 2.0$ và với dự báo nền:
+\begin{equation}
+    \hat{\mathbf{y}}^{(0)}_{scale} = \mathbf{Y}_{base} \odot \big(s_{max}\,\sigma(\mathbf{r}_0)\big), \qquad s_{max}\,\sigma(\cdot) \in [0,\, 2.0].
+\end{equation}
+Phạm vi $[0, 2.0]$ được chọn để expert này có thể ép dự báo về sát không trong điều kiện đêm, đồng thời vẫn giữ một biên khuếch đại nhẹ cho các giờ chạng vạng. Bias đầu ra được khởi tạo sao cho trạng thái ban đầu nhân gần $1$, tức là expert bắt đầu gần hàm đồng nhất rồi mới học cách suy giảm.
+
+\textbf{Expert 1 --- trạng thái ngày trời quang.} Hàm softplus cộng $1$:
+\begin{equation}
+    \hat{\mathbf{y}}^{(1)}_{scale} = \mathbf{Y}_{base} \odot \big(1 + \mathrm{softplus}(\mathbf{r}_1)\big), \qquad 1 + \mathrm{softplus}(\cdot) \geq 1.
+\end{equation}
+Hệ số luôn không nhỏ hơn $1$, nghĩa là expert này chỉ khuếch đại chứ không bao giờ làm giảm. Chọn lựa này phản ánh quan sát thực nghiệm: trong ngày trời quang, backbone tối ưu bằng L1 có xu hướng dự báo thấp hơn thực tế ở đỉnh do L1 hội tụ về median và outlier dương ở đỉnh không đủ kéo median lên. Việc khóa Expert 1 chỉ được tăng giúp nó tập trung học hệ số khuếch đại phù hợp thay vì lãng phí dung lượng học cả phần giảm.
+
+\textbf{Expert 2 --- trạng thái nhiều mây.}
+
+Hàm sigmoid được kéo dãn về khoảng $[s_{min}, s_{max}] = [0.1, 2.0]$:
+\begin{equation}
+    \hat{\mathbf{y}}^{(2)}_{scale} = \mathbf{Y}_{base} \odot \big(s_{min} + (s_{max}-s_{min})\,\sigma(\mathbf{r}_2)\big).
+\end{equation}
+Mây có thể che mặt trời đột ngột làm công suất giảm sâu, nhưng cũng có thể tan đột ngột làm công suất tăng vọt. Expert 2 cần đủ linh hoạt để điều chỉnh hai chiều, vì vậy phạm vi được mở từ giảm tới một phần mười cho đến tăng gấp đôi.
+
+\subsection{Ba đầu cộng tính song song}
+
+Song song với ba expert nhân tính, ba đầu cộng tính $h^{(i)}$ sinh các phần bù:
+\begin{equation}
+    \boldsymbol{\delta}^{(i)} = \tanh(\mathbf{u}_i) \cdot \alpha \cdot (|\mathbf{Y}_{base}| + 1),
+\end{equation}
+với $\mathbf{u}_i$ là raw output của một MLP hai lớp nhận cùng đặc trưng routing, và $\alpha = 0.7$ là hệ số phạm vi. Việc nhân với $(|\mathbf{Y}_{base}| + 1)$ làm cho biên độ phần bù tỉ lệ với độ lớn của dự báo nền: đủ mạnh ở vùng đỉnh có công suất hàng trăm kilowatt nhưng không bùng nổ ở vùng có dự báo nền nhỏ. Hằng số cộng $1$ trong dấu giá trị tuyệt đối đảm bảo phần bù vẫn có biên khác không ngay cả khi backbone dự báo bằng đúng không, đó là tình huống cần thiết để cộng tính có thể bù vào những sự kiện bị backbone bỏ sót hoàn toàn. Hàm $\tanh$ giới hạn raw trong $[-1, 1]$, đảm bảo phần bù có biên không vượt $\alpha\,(|\mathbf{Y}_{base}| + 1)$.
+
+Sự bổ trợ giữa hai nhánh có ý nghĩa rõ ràng. Nhánh nhân tính không thể đẩy dự báo từ $0$ thành dương (hoặc ngược lại) vì nhân với gần không vẫn ra gần không; nhánh cộng tính giải quyết các trường hợp này. Nhánh cộng tính khó học hệ số khuếch đại lớn ở đỉnh vì phải tự học một số tỷ lệ với độ lớn dự báo nền; nhánh nhân tính giải quyết trực tiếp bằng phép nhân. Quá trình lan truyền tới giữ riêng $\hat{\mathbf{y}}_{scale}$ và $\boldsymbol{\delta}$ để hàm mất mát có thể giám sát từng nhánh một cách độc lập.
+
+\subsection{Tổ hợp và daylight mask}
+
+Sau khi tính ba đầu ra nhân tính và ba đầu ra cộng tính, mô hình tổ hợp theo trọng số routing tại từng bước:
+\begin{equation}
+    \hat{\mathbf{y}}_{scale,h} = \sum_{i=0}^{2} w_{h,i}\,\hat{\mathbf{y}}^{(i)}_{scale,h}, \qquad
+    \boldsymbol{\delta}_{h} = \sum_{i=0}^{2} w_{h,i}\,\boldsymbol{\delta}^{(i)}_{h}.
+\end{equation}
+
+Cuối cùng, một daylight mask dạng vật lý được áp lên tổng. Mask này là hàm trơn theo giờ trong ngày, sinh từ giờ tương lai $h_f$ với hai cạnh sigmoid quanh thời điểm mặt trời mọc và lặn:
+\begin{equation}
+    m(h_f) = \sigma\!\big(s\,(h_f - h_{rise})\big) \cdot \big(1 - \sigma(s\,(h_f - h_{set}))\big),
+\end{equation}
+với $h_{rise} = 5.5$, $h_{set} = 18.5$ là giờ mọc và lặn xấp xỉ cho vĩ độ nhà máy, $s = 3$ là tham số trơn. Mask tiến gần $0$ vào ban đêm, gần $1$ vào ban ngày, và chuyển trơn quanh hai biên. Dự báo cuối:
+\begin{equation}
+    \hat{\mathbf{Y}} = (\hat{\mathbf{y}}_{scale} + \boldsymbol{\delta}) \odot \mathbf{m}.
+\end{equation}
+
+Vai trò của daylight mask là đưa một ràng buộc vật lý mạnh vào kiến trúc thay vì trông cậy hoàn toàn vào hàm mất mát. Vì hai nhánh đều bị nhân với một số gần không vào ban đêm, dự báo ban đêm bị suy giảm mạnh ngay cả khi router chưa chọn đúng expert. Cơ chế này giải thích trực tiếp cho mức cải thiện lớn ở các chỉ số ban đêm trong chương thực nghiệm.
+
+\section{Hàm mất mát huấn luyện adapter}
+
+Adapter được huấn luyện với tổ hợp tuyến tính của một số hạng cơ sở và bốn nhóm số hạng dẫn hướng:
+\begin{equation}
+    \mathcal{L}_{adapt} = \mathcal{L}_1 + \lambda_{peak}\,\mathcal{L}_{pin} + \lambda_{night}\,\mathcal{L}_{night} + \lambda_{prior}\,\mathcal{L}_{KL} + \mathcal{L}_{rel} + \mathcal{L}_{res}.
+\end{equation}
+
+\textbf{L1 chuẩn hóa.} Số hạng cơ sở đo sai số tuyệt đối chuẩn hóa theo $P_{peak}$:
+\begin{equation}
+    \mathcal{L}_1 = \frac{1}{NHC\,P_{peak}}\sum_{n,h,c}|\hat{y}_{n,h,c} - y_{n,h,c}|.
+\end{equation}
+L1 được dùng thay cho L2 vì dữ liệu chứa các điểm bất thường (mây cực đoan, sự kiện cắt giảm phát, lỗi cảm biến) và dải động lớn từ đêm gần không tới đỉnh hàng trăm kilowatt; L2 nhạy với điểm bất thường còn L1 thì không.
+
+\textbf{Pinball cho vùng đỉnh.} Vì backbone có xu hướng dự báo thấp hơn thực tế ở đỉnh, một số hạng pinball \citep{takeuchi2006pinball} với phân vị $\tau = 0.9$ phạt nặng dự báo thấp hơn thực:
+\begin{equation}
+    \mathcal{L}_{pin} = \frac{1}{NHC\,P_{peak}}\sum_{n,h,c} \rho_\tau(y_{n,h,c} - \hat{y}_{n,h,c}), \qquad
+    \rho_\tau(u) = \max(\tau u, (\tau-1)u).
+\end{equation}
+Khi dự báo thấp hơn thực tế, trọng số phạt là $\tau = 0.9$; khi dự báo cao hơn thực tế, trọng số chỉ là $|\tau-1| = 0.1$. Sự bất đối xứng này đẩy adapter có động lực kéo các đỉnh lên thay vì làm trơn chúng như backbone.
+
+\textbf{Ràng buộc ban đêm.} Hard night mask theo bước được dựng từ giờ tương lai: $m^{night}_{n,h} = 1$ nếu giờ nằm trong khoảng $[18\text{:}00, 06\text{:}00)$. Số hạng phạt mọi dự báo dương tại các bước đêm:
+\begin{equation}
+    \mathcal{L}_{night} = \frac{1}{P_{peak}\,N_{night}} \sum_{n,h,c} m^{night}_{n,h} \cdot \max(\hat{y}_{n,h,c}, 0),
+\end{equation}
+với $N_{night} = \sum_{n,h} m^{night}_{n,h}$. Số hạng này củng cố daylight mask bằng một tín hiệu gradient. Việc chuẩn hóa theo số bước đêm thực tế trong batch (thay vì tổng số phần tử) tránh biến thiên do tỉ lệ ngày/đêm khác nhau giữa các batch.
+
+\textbf{Phân kỳ KL với physics prior.} Để router không trôi xa khỏi $\boldsymbol{\pi}$, phân kỳ KL từ prior sang phân phối routing được cộng vào:
+\begin{equation}
+    \mathcal{L}_{KL} = \frac{1}{N H}\sum_{n,h} \sum_{i} \pi_{n,h,i}\,(\log \pi_{n,h,i} - \log g_{n,h,i}),
+\end{equation}
+với $\mathbf{g}$ là softmax của logit. Trọng số $\lambda_{prior}$ được đặt nhỏ vừa đủ để router nhận được tín hiệu định hướng vật lý nhưng vẫn được dữ liệu điều chỉnh khi prior chưa mô tả đúng trạng thái.
+
+\textbf{Các số hạng tương đối backbone.} Khác với backbone vốn được tối ưu để giảm sai số tuyệt đối, adapter được yêu cầu cải thiện so với backbone một cách tường minh. Lý do là một adapter có MAE tuyệt đối thấp chưa chắc đã có giá trị nếu nó chỉ học lại đúng những gì backbone đã làm. Ba số hạng tương đối được cộng vào, tất cả lấy $|\mathbf{Y}_{base} - \mathbf{Y}|$ làm tham chiếu:
+\begin{enumerate}
+    \item Improvement margin (hinge mức phần tử): trên các phần tử mà backbone có sai số đủ lớn (vượt error floor), buộc sai số adapter $\leq (1 - \gamma)$ lần sai số backbone, với $\gamma$ là biên cải thiện yêu cầu. Số hạng này nói: ở những chỗ backbone đã sai sẵn, adapter phải sửa được ít nhất $\gamma$ phần.
+    \item Gain target (hinge mức batch): nếu mức cải thiện MAE trên cả batch chưa đạt mục tiêu $\gamma$, một số hạng dương được kích hoạt. Hai biến thể được dùng: trên toàn batch và chỉ trên các bước ban ngày, để đảm bảo adapter cải thiện cả ở vùng vận hành quan trọng nhất.
+    \item No harm (hinge mức phần tử): phạt các phần tử mà adapter làm xấu hơn backbone vượt một dung sai nhỏ. Ý nghĩa thực tiễn là: nếu backbone đã đúng, không được phép sửa thêm thành sai; adapter chỉ nên hoạt động ở những chỗ thực sự có lỗi.
+\end{enumerate}
+Gọi tổng các số hạng này là $\mathcal{L}_{rel}$. Trọng số tương ứng được điều chỉnh trong tệp cấu hình.
+
+\textbf{Giám sát đầu cộng tính riêng.} Để nhánh cộng tính không bị kéo theo nhánh nhân tính, một số hạng L1 trên các bước ban ngày giám sát trực tiếp $\boldsymbol{\delta}$ với mục tiêu phần dư của backbone:
+\begin{equation}
+    \mathcal{L}_{res} = \frac{1}{P_{peak}\sum_{n,h} m_{n,h}}\sum_{n,h,c} m_{n,h} \cdot \big|\delta_{n,h,c} - \big(y_{n,h,c} - y_{base,n,h,c}\big)\big|,
+\end{equation}
+trong đó $\mathbf{m}$ là daylight mask mềm. Số hạng này biến nhánh cộng tính thành một bộ ước lượng phần dư backbone, đúng vai trò mà nó được thiết kế.
+
+\section{Quy trình huấn luyện hai pha}
+\label{sec:training}
+
+\textbf{Pha 1 --- huấn luyện backbone.} Backbone được huấn luyện với hàm mất mát L1 chuẩn hóa, có tùy chọn áp trọng số bất đối xứng giữa dự báo thấp hơn và cao hơn thực tế (mặc định $\alpha = 0.5$ tương đương L1 đối xứng):
+\begin{equation}
+    \mathcal{L}_{back} = \frac{1}{NHC\,P_{peak}}\sum_{n,h,c} \big|\alpha (y - \hat{y})_+ + (1-\alpha) (\hat{y} - y)_+\big|.
+\end{equation}
+Optimizer là AdamW với learning rate $10^{-3}$ và weight decay $10^{-4}$. Scheduler ReduceLROnPlateau theo dõi val MAE, giảm learning rate với hệ số $0.5$ khi không cải thiện trong $3$ epoch. Backbone được huấn luyện trong $25$ epoch và lưu trọng số tốt nhất theo val MAE.
+
+\textbf{Pha 2 --- huấn luyện adapter.} Backbone được đóng băng (gradient không chảy ngược qua $\theta$). Adapter được huấn luyện với $\mathcal{L}_{adapt}$ trong tối đa $50$ epoch, early stopping sau $12$ epoch không cải thiện val MAE. Optimizer là AdamW; scheduler là CosineAnnealingLR với $T_{max} = 50$, $\eta_{min} = 10^{-5}$. Đóng băng backbone trong pha này có hai lý do. Thứ nhất, dự báo nền không bị xáo trộn khi adapter học hiệu chỉnh, đảm bảo adapter chỉ đóng vai trò sửa lỗi có cấu trúc chứ không phải thay thế backbone. Thứ hai, kiến trúc hai pha cho phép tái sử dụng cùng adapter với nhiều backbone khác nhau chỉ bằng cách thay $f_{\theta}$, hữu ích cho phần thực nghiệm so sánh trong chương sau.
+
+\textbf{Pha 3 --- joint fine-tuning (tùy chọn).} Khi số epoch đồng huấn luyện được đặt lớn hơn $0$, backbone được mở băng và đồng huấn luyện với adapter ở learning rate rất nhỏ (mặc định $10^{-5}$ cho backbone, $5 \cdot 10^{-5}$ cho adapter) trong vài epoch. Mục tiêu là cho phép backbone dịch nhẹ về phía mục tiêu có nhận thức về adapter, sửa các lỗi mà daylight mask và adapter không che được hết. Pha này chỉ giữ kết quả nếu val MAE giảm so với cuối pha 2; ngược lại, trọng số pha 2 được khôi phục. Trong các thí nghiệm chính ở Chương~4, tham số \texttt{joint\_epochs} được đặt bằng $0$, nên kết quả báo cáo chỉ dùng hai pha đầu.
+
+\textbf{Siêu tham số chung.} Bảng~\ref{tab:hparams} liệt kê các siêu tham số chính cho cấu hình tham chiếu $L = 336$, $H = 168$.
+
+\begin{table}[H]
+    \centering
+    \caption{Siêu tham số cấu hình tham chiếu $L = 336$, $H = 168$.}
+    \label{tab:hparams}
+    \begin{tabular}{l l}
+        \hline
+        \textbf{Tham số} & \textbf{Giá trị} \\
+        \hline
+        Lookback $L$, Horizon $H$           & $336$, $168$ giờ \\
+        Số biến đầu vào $D$, mục tiêu $C$   & $29$, $2$ \\
+        Batch size                          & $64$ \\
+        Chiều ẩn adapter                    & $192$ \\
+        Số lớp expert / đầu cộng tính       & $3$ \\
+        Dropout                             & $0.1$ \\
+        Optimizer                           & AdamW (weight decay $10^{-4}$) \\
+        Learning rate (backbone, adapter)   & $10^{-3}$, $10^{-3}$ \\
+        Scheduler backbone, adapter         & ReduceLROnPlateau, CosineAnnealingLR \\
+        Số epoch backbone                   & $25$ \\
+        Số epoch adapter (tối đa), dừng sớm & $50$, $12$ \\
+        $\lambda_{peak}$, $\lambda_{night}$, $\lambda_{prior}$ & $1.5$, $2.5$, $0.2$ \\
+        Pinball $\tau$                      & $0.9$ \\
+        Phạm vi expert (min, max)           & $0.1$, $2.0$ \\
+        Phạm vi đầu cộng tính $\alpha$      & $0.7$ \\
+        Daylight mask $h_{rise}, h_{set}$   & $5.5$, $18.5$ \\
+        Improvement margin / gain target    & $0.18$ / $0.15$ \\
+        Số epoch tinh chỉnh đồng thời       & $0$ \\
+        \hline
+    \end{tabular}
+\end{table}

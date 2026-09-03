@@ -1,0 +1,719 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  SAPRA: bản thảo bài báo (journal manuscript), tiếng Việt, hai cột IEEEtran.
+%  Biên dịch bằng XeLaTeX (Times New Roman cho tiếng Việt), ví dụ:
+%     xelatex -interaction=nonstopmode report.tex
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[journal]{IEEEtran}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{amsmath,amssymb}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{url}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{images/}}
+\renewcommand{\arraystretch}{1.25}
+
+% Cho phép ngắt dòng trong công thức dài khi cần
+\allowdisplaybreaks
+
+\begin{document}
+
+\title{SAPRA: Hiệu chỉnh phần dư nhận biết nguồn và dẫn hướng vật lý\\
+cho dự báo công suất điện mặt trời với thông tin dự báo thời tiết số (NWP)}
+
+\author{Bùi~Khánh~Duy%
+\thanks{B. K. Duy công tác tại Chương trình Toán Tin, Đại học Bách Khoa Hà Nội, Hà Nội, Việt Nam (e-mail: duy.bk227104@sis.hust.edu.vn).}%
+\thanks{Người hướng dẫn: TS. Lê Thị Thu Yến.}}
+
+\maketitle
+
+% ============================================================================
+\begin{abstract}
+Bài báo đề xuất \textbf{SAPRA} (\emph{Source-Aware Physics-Guided Residual Adaptation}), một tầng hiệu chỉnh sau dự báo gọn nhẹ cho bài toán dự báo công suất điện mặt trời. SAPRA kết hợp dự báo của mô hình chuỗi thời gian nền, được huấn luyện trên dữ liệu vận hành SCADA, với dự báo thời tiết số (Numerical Weather Prediction, NWP) đã được ánh xạ sang thang công suất của hệ thống. Mô hình nền được đóng băng; SAPRA chỉ học cách lựa chọn giữa nhánh duy trì dự báo nền và nhánh hiệu chỉnh theo NWP thông qua cổng can thiệp cấp ngày, trọng số tin cậy nguồn~$\lambda$ và phần dư theo giờ~$\delta$. Đầu ra được chiếu lên miền khả thi vật lý để bảo đảm công suất không âm và bằng không vào ban đêm; đồng thời, hàm mất mát ưu tiên vùng công suất cao. SAPRA có $2{,}657$ tham số khả huấn ($2{,}493$ khi dự báo một kênh công suất) và không yêu cầu truy cập biểu diễn ẩn của mô hình nền. Để tách đóng góp của phép chiếu vật lý khỏi tầng hiệu chỉnh học được, SAPRA được so sánh với cả mô hình nền nguyên bản và mô hình nền áp dụng cùng phép chiếu đầu ra. Trên 30 cấu hình tại mỗi địa điểm, SAPRA cải thiện MAE so với đối chứng vật lý trong 29/30 cấu hình tại Trung Nam và 28/30 cấu hình tại DKASC; với các tầm dự báo từ 72~giờ, mức cải thiện xuất hiện trong toàn bộ 36 cấu hình của hai địa điểm. Gain gia tăng trung bình tại tầm 336~giờ đạt $23.8\%$ và $19.3\%$, trong khi Peak MAE giảm $31.8$--$79.3\%$ trên DKASC. Các kết quả cho thấy lợi ích của SAPRA không chỉ đến từ việc áp đặt tính khả thi vật lý, đặc biệt tại các tầm dự báo dài.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Dự báo công suất điện mặt trời, dự báo thời tiết số (NWP), hiệu chỉnh sau dự báo, học phần dư, hợp nhất nguồn, ràng buộc vật lý.
+\end{IEEEkeywords}
+
+% ============================================================================
+\section{Giới thiệu}
+
+Dự báo chính xác công suất phát của hệ thống quang điện có vai trò quan trọng trong điều độ và vận hành lưới điện. Công suất điện mặt trời phụ thuộc trực tiếp vào bức xạ, độ che phủ mây, nhiệt độ tấm pin và các điều kiện vi khí hậu; sai số dự báo làm tăng nhu cầu dự phòng và chi phí cân bằng hệ thống~\cite{nwp_solar}. Nghiên cứu này xem xét đồng thời ba yêu cầu của bài toán: tính nhất quán vật lý, độ nhạy tại vùng công suất cao và khả năng khai thác thông tin khí tượng trong tầm dự báo.
+
+\textbf{Tính nhất quán vật lý.} Công suất quang điện là đại lượng không âm và bằng không khi Mặt Trời nằm dưới đường chân trời. Thay vì kỳ vọng mô hình suy ra hai điều kiện này từ dữ liệu, SAPRA mã hóa chúng trực tiếp bằng phép chiếu vật lý tại đầu ra, theo tinh thần chung của các phương pháp gắn tri thức vật lý vào mô hình học máy~\cite{piml}. Về nguyên tắc, trạng thái ngày và đêm được xác định từ góc cao Mặt Trời theo vị trí và thời điểm dự báo; các thực nghiệm trong bài dùng xấp xỉ cửa sổ giờ cố định phù hợp với hai hệ thống ở vĩ độ thấp, như trình bày ở Mục~III-D.
+
+\textbf{Độ nhạy tại vùng công suất cao.} Phân phối công suất có điều kiện có thể bất đối xứng hoặc đa chế độ theo trạng thái mây, trong khi các thời điểm công suất cao chỉ chiếm một phần nhỏ dữ liệu. SAPRA sử dụng hàm pinball bất đối xứng kết hợp trọng số đỉnh mềm để tăng đóng góp của các mẫu công suất cao và các trường hợp dự báo thấp trong mục tiêu huấn luyện.
+
+\textbf{Thông tin khí tượng tương lai.} Nghiên cứu sử dụng chuỗi SCADA đặc trưng cho trạng thái vận hành và động lực lịch sử của hệ thống, cùng với đó là NWP bổ sung diễn biến bức xạ và thời tiết trong tầm dự báo. NWP là dữ liệu GFS của NOAA~\cite{gfs}, được truy xuất qua Open-Meteo~\cite{openmeteo}, gồm 13 biến liên quan đến bức xạ, nhiệt độ, độ ẩm, gió, mây và mưa. SAPRA học ánh xạ từ các biến NWP sang thang công suất riêng của từng hệ thống và kết hợp nguồn này với dự báo nền theo từng chế độ vận hành.
+
+SAPRA được xây dựng dưới dạng một \emph{tầng hiệu chỉnh sau dự báo} nhận dự báo $\mathbf{Y}_{base}$ của mô hình nền, NWP tương lai và thống kê SCADA quá khứ. Kiến trúc gồm nhánh duy trì dự báo nền, nhánh hiệu chỉnh theo NWP, cổng can thiệp cấp ngày, trọng số tin cậy nguồn và phần dư theo giờ. Giao diện dựa trên đầu ra cho phép sử dụng cùng một kiến trúc adapter với nhiều họ mô hình nền.
+
+\textbf{Đóng góp.} Bài báo có bốn đóng góp:
+\begin{enumerate}
+    \item \textbf{Tầng hiệu chỉnh nhận biết nguồn.} SAPRA tách nhánh duy trì dự báo nền và nhánh hiệu chỉnh theo NWP. Cổng can thiệp kiểm soát mức hiệu chỉnh, trong khi trọng số $\lambda$ biểu diễn độ tin cậy tương đối giữa dự báo nền và dự báo từ NWP.
+    \item \textbf{Thiết kế không phụ thuộc kiến trúc mô hình nền.} Adapter chỉ sử dụng đầu ra cuối của mô hình nền. Thiết kế được đánh giá với sáu mô hình thuộc bốn họ kiến trúc: hồi tiếp (LSTM), attention (iTransformer), tuyến tính/MLP (DLinear, TSMixer, NHiTS) và KAN (TimeKAN).
+    \item \textbf{Hiệu chỉnh phần dư có ràng buộc vật lý.} SAPRA sử dụng thông tin ánh sáng tương lai, áp đặt công suất không âm và bằng không vào ban đêm, đồng thời ưu tiên vùng công suất cao trong hàm mất mát.
+    \item \textbf{Đánh giá liên địa điểm.} Phương pháp được kiểm chứng tại Ninh Thuận, Việt Nam và Alice Springs, Australia, qua đó đánh giá tính nhất quán của hiệu quả trong hai điều kiện khí hậu và vận hành khác nhau.
+\end{enumerate}
+
+% ============================================================================
+\section{Công trình liên quan}
+
+\textbf{Mô hình nền chuỗi thời gian.} Nghiên cứu sử dụng các kiến trúc dự báo chuỗi thời gian hiện đại gồm mạng hồi tiếp như LSTM~\cite{lstm}; mô hình attention như iTransformer~\cite{itransformer}; mô hình tuyến tính hoặc MLP như DLinear~\cite{dlinear}, TSMixer~\cite{tsmixer} và NHiTS~\cite{nhits}; cùng các biến thể dựa trên mạng Kolmogorov--Arnold như TimeKAN~\cite{kan}. Sáu mô hình này trải trên bốn họ kiến trúc và bao gồm cả những kết quả cho thấy mô hình tuyến tính đơn giản có thể sánh ngang Transformer trên dự báo dài hạn~\cite{dlinear}, lẫn những thiết kế Transformer sau đó lấy lại lợi thế bằng cách đổi cách biểu diễn đầu vào~\cite{patchtst,itransformer}. Việc SAPRA hoạt động trên cả sáu là bằng chứng cho tính độc lập với kiến trúc, chứ không phải kết quả của một lựa chọn mô hình nền may mắn. Trong bài báo, cả sáu mô hình nhận SCADA quá khứ làm đầu vào và đều dùng RevIN~\cite{revin}. Phép chuẩn hóa này lấy trung bình và độ lệch chuẩn của chính cửa sổ đầu vào, tính riêng cho từng đặc trưng, rồi đảo lại phép biến đổi ở đầu ra để đưa dự báo về thang công suất gốc. Nhờ đó mô hình ít nhạy hơn với dịch chuyển phân phối giữa các giai đoạn dữ liệu. SAPRA bổ sung thông tin NWP tương lai tại giao diện đầu ra chung của các kiến trúc này.
+
+\textbf{Dự báo điện mặt trời với NWP.} Trong hai nguồn đầu vào được xem xét ở nghiên cứu này, NWP là nguồn mang thông tin về bức xạ, mây và mưa \emph{trong} tầm dự báo, tức đúng phần mà chuỗi SCADA quá khứ không quan sát được; vai trò của nó đối với tích hợp năng lượng tái tạo đã được tổng quan từ sớm~\cite{nwp_solar} và được các khảo sát sau này xác nhận là nguồn chi phối ở tầm từ vài giờ trở lên~\cite{solarreview}. Ở tầm ngắn hơn, ảnh bầu trời và ảnh vệ tinh mới là nguồn mạnh nhất vì chúng quan sát trực tiếp chuyển động của mây~\cite{skyimage}; bài báo này không xét tầm đó, vì các tầm khảo sát đều từ 24 giờ trở lên. Hai hướng khai thác phổ biến là hồi quy trực tiếp từ biến NWP sang công suất, và hợp nhất sớm bằng cách ghép chuỗi NWP vào đầu vào của mạng học sâu cùng dữ liệu vận hành. Hướng thứ nhất có một biến thể thuần vật lý, trong đó bức xạ được chuyển sang công suất bằng mô hình hiệu năng của tấm pin và inverter~\cite{pvlib}; biến thể học máy thay chuỗi mô hình đó bằng một hàm hồi quy~\cite{pvdl}. Cả hai vẫn học được hệ số quy đổi riêng của từng hệ thống từ dữ liệu huấn luyện, nhưng bỏ qua trạng thái vận hành tức thời chỉ có trong SCADA, chẳng hạn mức công suất và nhịp biến thiên gần thời điểm phát hành; NWP lại mô tả khí quyển trên ô lưới thô (GFS khoảng $0.25^\circ$, tương đương $27\times27$~km). Hướng thứ hai giữ được cả hai nguồn nhưng gắn việc xử lý NWP vào một kiến trúc cụ thể, nên mỗi lần đổi mô hình nền là phải huấn luyện lại toàn bộ, khiến việc so sánh công bằng giữa các kiến trúc trở nên tốn kém. Điểm chung của cả hai là không cung cấp một cơ chế tách biệt và diễn giải được cho mức tin cậy dành cho từng nguồn: hợp nhất sớm bằng mạng sâu vẫn có thể điều chỉnh theo đầu vào, nhưng mức điều chỉnh đó nằm ẩn trong biểu diễn trung gian và không đọc ra được. SAPRA đặt phép hợp nhất ở đầu ra thay vì đầu vào: mô hình nền được giữ nguyên và đóng băng, còn adapter học ánh xạ NWP sang thang công suất cùng một cơ chế quyết định mức tin cậy theo từng ngày. Bảng~\ref{tab:simple} định lượng hai hướng nêu trên trên cùng dữ liệu và cùng sáu mô hình nền. Một hướng bổ trợ là học chuyển giao giữa các nhà máy, nhằm dựng mô hình cho hệ thống mới có ít lịch sử~\cite{solnet}; hướng đó giải bài toán thiếu dữ liệu, còn SAPRA giải bài toán thiếu thông tin tương lai, nên hai hướng bổ sung cho nhau chứ không thay thế nhau.
+
+\textbf{Hiệu chỉnh sau dự báo và adapter.} Sửa đầu ra của một mô hình đã huấn luyện, thay vì huấn luyện lại nó, là một truyền thống lâu đời trong khí tượng. Model Output Statistics hồi quy quan trắc theo đầu ra của mô hình số để khử sai số hệ thống của chính mô hình đó~\cite{mos}, và các phương pháp hậu xử lý hiện đại mở rộng ý tưởng sang hiệu chỉnh cả phân phối dự báo~\cite{postproc}. Điểm chung là mô hình sinh dự báo được giữ nguyên và chỉ tầng hiệu chỉnh được huấn luyện. SAPRA dựng lại đúng quan hệ đó nhưng đảo vai trò hai nguồn: thứ được giữ nguyên là mô hình chuỗi thời gian học từ SCADA, còn thứ dùng để hiệu chỉnh là NWP. Trong học máy, cùng nguyên lý xuất hiện dưới tên adapter, tức chèn một mô-đun nhỏ vào một mạng đã đóng băng và chỉ huấn luyện mô-đun đó~\cite{adapter,lora}. Khác biệt của SAPRA nằm ở vị trí và nhiệm vụ: adapter trong xử lý ngôn ngữ nằm giữa các tầng và tinh chỉnh biểu diễn sẵn có, còn SAPRA nằm sau đầu ra cuối và hợp nhất một nguồn dữ liệu thứ hai mà mô hình nền chưa từng nhìn thấy. Cuối cùng, lý thuyết tổ hợp dự báo từ lâu đã chỉ ra rằng trộn nhiều dự báo thường tốt hơn chọn lấy một~\cite{combination}; SAPRA thay trọng số tổ hợp cố định bằng một trọng số phụ thuộc ngữ cảnh và quyết định theo từng khối 24 giờ.
+
+\textbf{Học bất đối xứng và trộn chuyên gia.} Hồi quy phân vị tối ưu hàm pinball, trong đó sai số vượt và sai số hụt chịu hai trọng số phạt khác nhau, nhờ đó dự báo hội tụ về một phân vị được chọn trước thay vì về trung vị~\cite{qreg,pinball}. Trong dự báo năng lượng, hàm pinball còn là tiêu chí chấm điểm chuẩn cho dự báo xác suất~\cite{gefcom}. Tính chất này phù hợp với vận hành điện mặt trời, nơi dự báo hụt tại giờ công suất cao gây tốn kém hơn dự báo vượt cùng độ lớn. Mô hình trộn chuyên gia giải quyết một vấn đề khác: thay vì cố định cách kết hợp nhiều nguồn dự báo, nó học một hàm định tuyến gán trọng số cho từng nguồn theo từng đầu vào~\cite{moe}. SAPRA vận dụng cả hai nguyên lý trong một adapter sau dự báo cho điện mặt trời: hàm mất mát dùng pinball với $\tau=0.90$ để tăng phạt dự báo hụt, kết hợp trọng số đỉnh mềm để ưu tiên vùng công suất cao, còn cơ chế định tuyến quyết định ở cấp ngày mức can thiệp và mức tin cậy dành cho NWP, kèm hiệu chỉnh phần dư theo giờ và phép chiếu vật lý ở đầu ra.
+
+% ============================================================================
+\section{Phương pháp đề xuất: SAPRA}
+
+\subsection{Bài toán và tổng quan kiến trúc}
+
+Xét bài toán dự báo nhiều bước tại thời điểm phát hành dự báo $t$ với đầu vào gồm hai nguồn: cửa sổ SCADA quá khứ $\mathbf{X}^{s}_{t-L+1:t}\in\mathbb{R}^{L\times D_s}$ và NWP cho tương lai $\mathbf{X}^{w}_{t+1:t+H}\in\mathbb{R}^{H\times V}$, với $V=13$. Mục tiêu của bài toán là $\mathbf{Y}_{t+1:t+H}\in\mathbb{R}^{H\times C}$, trong đó $C$ là số kênh công suất ($C=2$ đối với AC/DC và $C=1$ khi chỉ dự báo AC).
+
+Trước hết, một mô hình nền $f_\theta$ được huấn luyện độc lập trên SCADA:
+\begin{equation}
+    \mathbf{Y}_{base}=f_\theta(\mathbf{X}^{s}_{t-L+1:t}),\qquad \mathbf{Y}_{base}\in\mathbb{R}^{H\times C}.
+    \label{eq:base}
+\end{equation}
+Sau huấn luyện, $\theta$ được đóng băng. Việc đóng băng phục vụ ba mục đích: adapter chỉ cần đầu ra cuối nên dùng được cho mọi kiến trúc mà không phải sửa mã nguồn của mô hình nền; chất lượng dự báo nền được giữ nguyên làm mốc đối chiếu, nhờ đó phần cải thiện quy hoàn toàn cho tầng hiệu chỉnh; và trong vận hành thực tế, mô hình nền đã triển khai thường không thuận tiện hoặc quá tốn kém để huấn luyện lại. SAPRA học một tầng hiệu chỉnh $g_\phi$ đặt trên đầu ra mô hình nền:
+\begin{equation}
+    \hat{\mathbf{Y}}=g_\phi\!\left(\mathbf{Y}_{base},\,\mathbf{X}^{w}_{t+1:t+H},\,\mathbf{X}^{s}_{t-L+1:t}\right).
+    \label{eq:map}
+\end{equation}
+SCADA biểu diễn đặc tính riêng của hệ thống, gồm hiệu suất inverter, suy hao và chu kỳ vận hành; NWP biểu diễn bức xạ, mây và mưa trong tầm dự báo. SAPRA sử dụng dự báo nền làm tham chiếu theo hệ thống và học mức đóng góp của NWP theo ngữ cảnh dự báo. Hình~\ref{fig:arch} tóm tắt luồng xử lý của toàn bộ tầng hiệu chỉnh.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.94\textwidth]{sapra_overall_architecture_genai.png}
+    \caption{Kiến trúc tổng thể của SAPRA. Mô hình nền SCADA được đóng băng để sinh $\mathbf{Y}_{base}$; NWP tương lai được hiệu chỉnh sang thang công suất để sinh $\mathbf{Y}_{nwp}$. SAPRA xây dựng ngữ cảnh cấp ngày, ước lượng cổng can thiệp $g_d$, độ tin cậy nguồn $\boldsymbol{\lambda}_d$ và biên độ $\mathbf{A}_d$, sinh phần dư theo giờ $\boldsymbol{\delta}_h$, rồi chiếu dự báo về miền hợp lệ vật lý. Đại lượng ghi $\mathbf{Y}_{raw}$ trên hình là đầu ra trước phép chiếu, ký hiệu $\tilde{\mathbf{y}}_h$ trong phần trình bày phương pháp.}
+    \label{fig:arch}
+\end{figure*}
+
+\subsection{Hiệu chỉnh NWP và xây dựng ngữ cảnh}
+
+Tại mỗi bước $h$ trong tầm dự báo, NWP cung cấp một vector khí tượng $\mathbf{x}^{w}_h\in\mathbb{R}^{13}$. Không thể dùng trực tiếp các biến này làm dự báo công suất, vì NWP mô tả trạng thái khí quyển (bức xạ theo W/m$^2$, độ che phủ mây theo phần trăm) trong khi đại lượng cần dự báo là công suất phát theo W. Quan hệ giữa hai bên phụ thuộc quy mô lắp đặt, hiệu suất tấm pin và suy hao của riêng từng hệ thống, nên phải học từ dữ liệu. SAPRA học ánh xạ đó bằng một MLP nông ($13\!\to\!16\!\to\!C$, với $C$ là số kênh công suất), dùng chung cho mọi bước $h$:
+\begin{equation}
+    \mathbf{y}_{nwp,h}=\left[\mathbf{W}_2\,\mathrm{SiLU}(\mathbf{W}_1\mathbf{x}^{w}_h+\mathbf{b}_1)+\mathbf{b}_2\right]_+,
+\end{equation}
+với $[\cdot]_+$ là ReLU theo phần tử. Đại lượng $\mathbf{y}_{nwp,h}$ là một ước lượng công suất dựa hoàn toàn vào thông tin khí tượng và độc lập với dự báo nền. Mức tin cậy dành cho nó được quyết định ở bước sau.
+
+\textbf{Ngữ cảnh cấp ngày.} SAPRA không quyết định can thiệp theo từng giờ mà theo từng ngày. Lý do là yếu tố chi phối độ tin cậy của NWP, tức chế độ thời tiết của cả ngày, vốn là tính chất ở quy mô ngày chứ không phải quy mô giờ. Quyết định theo từng giờ khiến lựa chọn nguồn dao động giữa các bước liền kề mà không có bằng chứng nào biện minh cho sự thay đổi đó; Bảng~\ref{tab:ablation} đo trực tiếp cái giá của lựa chọn này. Với $D=H/24$, tầm dự báo được chia thành $D$ khối 24 giờ liên tiếp tính từ thời điểm phát hành. Các khối này không trùng với ngày lịch: thời điểm phát hành cách nhau một giờ, nên một dự báo phát lúc 13:00 có khối đầu tiên trải từ 14:00 hôm đó đến 13:00 hôm sau. Để ngắn gọn, bài báo gọi đây là quyết định \emph{cấp ngày}, hiểu theo nghĩa quy mô 24 giờ. Với ngày thứ $d$, SAPRA xây dựng vector ngữ cảnh $\mathbf{z}_d$ từ bốn nhóm thông tin: tóm tắt NWP trong ngày, mức đồng thuận giữa dự báo nền và NWP, chế độ vận hành suy từ SCADA quá khứ, và đặc trưng thời gian.
+
+\emph{Tóm tắt NWP trong ngày:}
+\begin{equation}
+\begin{aligned}
+\mathbf{s}^{nwp}_d=\bigl[&\overline{\mathrm{GHI}}/1000,\ \mathrm{std}(\mathrm{GHI})/1000,\\
+&\overline{\mathrm{cloud}}/100,\ \max(\mathrm{cloud})/100,\\
+&\overline{\mathrm{temp}}/50,\ \operatorname{clip}(\max(\mathrm{precip}),0,50)/50\bigr]_d.
+\end{aligned}
+\end{equation}
+
+\emph{Độ đồng thuận giữa mô hình nền và NWP:}
+\begin{align}
+    b^{mean}_d&=\tfrac{1}{24CP_0}\textstyle\sum_{h\in d}\|\mathbf{y}_{base,h}-\mathbf{y}_{nwp,h}\|_1,\\
+    b^{max}_d&=\tfrac{1}{P_0}\textstyle\max_{h\in d,c}|y_{base,h,c}-y_{nwp,h,c}|,\\
+    b^{corr}_d&=\mathrm{corr}(\mathrm{vec}(\mathbf{Y}_{base,d}),\mathrm{vec}(\mathbf{Y}_{nwp,d})),
+\end{align}
+với $P_0$ là hằng số chuẩn hóa công suất của hệ thống, được xác định trong Mục~\ref{sec:impl} và sử dụng nhất quán trong hàm mất mát. Trong $b^{corr}_d$, hai độ lệch chuẩn ở mẫu số được chặn dưới ở 1~W, nên đặc trưng này luôn xác định và tiến về 0 khi một trong hai chuỗi gần như không đổi. Các đặc trưng trên cung cấp cho SAPRA thông tin về mức độ và cấu trúc bất đồng giữa hai nguồn; từ đó, adapter có thể học mức can thiệp phù hợp theo từng ngày.
+
+\emph{Xu thế SCADA quá khứ.} SAPRA trích xuất bốn thống kê bậc thấp từ cửa sổ quá khứ: tỉ lệ có ánh sáng $p_{day}$, độ ổn định bức xạ $p_{stable}$, cường độ biến thiên $p_{ramp}$ và mức công suất $p_{power}$. Cụ thể, $p_{day}$ là tỉ lệ thời điểm có bức xạ trung bình vượt 10~W/m$^2$; $p_{stable}=\operatorname{clip}(1-\sigma_{rad}/\max(\mu_{rad},1),0,1)$; còn $p_{ramp}$ và $p_{power}$ lần lượt là biến thiên tuyệt đối trung bình và mức trung bình của công suất AC, được chuẩn hóa theo $P_0$ và giới hạn trong $[0,1]$. Các đại lượng này được ánh xạ thành biểu diễn chế độ $\mathbf{e}^{scada}=\psi_{scada}([p_{day},p_{stable},p_{ramp},p_{power}])$, trong đó $\psi_{scada}$ là một MLP $4\!\to\!32\!\to\!8$ với kích hoạt SiLU.
+
+\emph{Đặc trưng thời gian} $\mathbf{t}_d$ gồm cặp $\sin/\cos$ của giờ phát hành dự báo, cặp $\sin/\cos$ của tháng và vị trí ngày trong tầm dự báo. Vector ngữ cảnh cấp ngày được xác định bởi
+\begin{equation}
+    \mathbf{z}_d=[\mathbf{s}^{nwp}_d,\ \mathbf{e}^{scada},\ b^{mean}_d,\ b^{max}_d,\ b^{corr}_d,\ \mathbf{t}_d].
+\end{equation}
+
+\subsection{Cơ chế quyết định và trộn chuyên gia}
+
+Vector ngữ cảnh có 22 chiều, gồm 6 thống kê NWP, 8 thành phần biểu diễn chế độ, 3 chỉ số đồng thuận và 5 đặc trưng thời gian. Vector được mã hóa thành $\mathbf{h}_d=\rho(\mathbf{z}_d)\in\mathbb{R}^{64}$, với $\rho$ là khối Linear($22\!\to\!64$)--SiLU--Dropout($p{=}0.1$); các MLP còn lại của SAPRA không sử dụng dropout. Ba đầu tuyến tính $a_g\!:\!64\!\to\!1$, $a_\lambda\!:\!64\!\to\!C$ và $a_A\!:\!64\!\to\!C$ lần lượt sinh ba quyết định cấp ngày:
+\begin{align}
+    g_d&=\sigma(a_g(\mathbf{h}_d)+b_g),\\
+    \boldsymbol{\lambda}_d&=\sigma(a_\lambda(\mathbf{h}_d)),\\
+    \mathbf{A}_d&=\operatorname{softplus}(a_A(\mathbf{h}_d))+0.01.
+\end{align}
+Trong đó, $g_d\in(0,1)$ là cổng can thiệp; $\boldsymbol{\lambda}_d\in(0,1)^C$ là trọng số tin cậy nguồn (giá trị gần 1 ưu tiên mô hình nền, còn giá trị gần 0 ưu tiên NWP); và $\mathbf{A}_d\in\mathbb{R}_+^C$ là biên độ phần dư. Độ chệch $b_g=0.3$ là một hằng số cố định, không phải tham số học và không tính vào tổng tham số của adapter; nó được cộng vào logit trước hàm sigmoid, nên khi $a_g$ còn khởi tạo quanh 0 thì $g_d\approx\sigma(0.3)=0.574$, tức cổng mở nhẹ về nhánh hiệu chỉnh. Xu hướng ưu tiên nhánh giữ nguyên không đến từ khởi tạo mà đến từ hạng điều chuẩn $\mathcal{L}_{keep}$ trong hàm mục tiêu (Mục~III-D), vốn đặt một chi phí tỉ lệ thuận với $g_d$. Cả ba đại lượng được dùng chung cho 24 giờ thuộc ngày $d$, tạo quyết định định tuyến ổn định ở cấp ngày.
+
+SAPRA gồm hai nhánh suy luận. Nhánh giữ nguyên $\mathbf{E}^{keep}_h=\mathbf{y}_{base,h}$ trả lại đúng dự báo nền và không có tham số nào. Nhánh này tồn tại để adapter có quyền không can thiệp: khi NWP không bổ sung thông tin hữu ích, lựa chọn an toàn là giữ nguyên dự báo nền thay vì sửa một mô hình vốn đã tốt. Nhánh hiệu chỉnh nội suy giữa hai nguồn theo trọng số tin cậy, rồi cộng thêm phần dư cho những sai lệch mà cả hai nguồn đều không mô tả được:
+\begin{equation}
+    \mathbf{E}^{corr}_h=\boldsymbol{\lambda}_d\odot\mathbf{y}_{base,h}+(\mathbf{1}-\boldsymbol{\lambda}_d)\odot\mathbf{y}_{nwp,h}+\boldsymbol{\delta}_h.
+    \label{eq:corr}
+\end{equation}
+Phần dư theo giờ $\boldsymbol{\delta}_h$ mô hình hóa sai số cục bộ tại các thời đoạn chuyển tiếp sáng/chiều và khi mây biến đổi nhanh. Với mỗi bước, vector điều biến được xác định bởi
+\begin{equation}
+\begin{aligned}
+    \mathbf{m}_h=\bigl[&\mathrm{GHI}^{nwp}_h/1000,\ \mathrm{cloud}^{nwp}_h/100,\\
+    &\operatorname{clip}(\mathrm{precip}^{nwp}_h,0,20)/20,\ \Delta\mathrm{GHI}^{nwp}_h/1000,\\
+    &\sin(2\pi u_h/24),\ \cos(2\pi u_h/24),\ d^{src}_h,\ d^{light}_h\bigr],
+\end{aligned}
+\end{equation}
+với $d^{src}_h=\|\mathbf{y}_{base,h}-\mathbf{y}_{nwp,h}\|_1/(CP_0)$ là mức bất đồng tức thời và $d^{light}_h$ là một chỉ báo ban ngày nhận giá trị trong $[0,1]$, tăng dần quanh bình minh và giảm dần quanh hoàng hôn theo giờ địa phương $u_h$ của bước đó. Dạng trơn được dùng thay cho một mặt nạ đóng/mở để phần dư biến thiên liên tục qua các giờ chuyển tiếp, nơi công suất thay đổi nhanh nhất:
+\begin{equation}
+    d^{light}_h=\sigma\!\Big(\tfrac{u_h-5.5}{0.9}\Big)\Big[1-\sigma\!\Big(\tfrac{u_h-18.5}{0.9}\Big)\Big].
+\end{equation}
+trong đó $u_h=\operatorname{hour}(t+h)\in[0,24)$ là giờ địa phương của bước $t+h$, phân biệt với chỉ số bước $h$. Mạng theo giờ sinh $\mathbf{r}_h=\psi_{hour}(\mathbf{m}_h)$, với $\psi_{hour}$ là MLP $8\!\to\!16\!\to\!C$ (SiLU) dùng chung cho mọi bước $h$. Phần dư được ràng buộc bằng một thang vật lý:
+\begin{align}
+    d^{nwp}_h&=\sigma\!\big((\mathrm{GHI}^{nwp}_h-50)/10\big),\\
+    \mathbf{s}_h&=\operatorname{emax}\!\big(|\mathbf{y}_{base,h}|,|\mathbf{y}_{nwp,h}|,0.04P_0d^{nwp}_h\mathbf{1}_C\big),\\
+    \boldsymbol{\delta}_h&=\gamma\,\mathbf{A}_d\odot\tanh(\mathbf{r}_h)\odot\mathbf{s}_h,
+\end{align}
+trong đó $\operatorname{emax}$ là phép cực đại theo phần tử và $\gamma$ là siêu tham số biên độ ($\gamma=1$ trong mọi thực nghiệm). Thang $\mathbf{s}_h$ giới hạn phần dư theo mức công suất cục bộ; hạng sàn $0.04P_0d^{nwp}_h$ vẫn cho phép hiệu chỉnh tăng khi cả dự báo nền và dự báo NWP cùng thấp. Hai nhánh sau đó được kết hợp qua cổng chọn lọc:
+\begin{equation}
+    \tilde{\mathbf{y}}_h=\mathbf{y}_{base,h}+g_d\big(\mathbf{E}^{corr}_h-\mathbf{y}_{base,h}\big).
+    \label{eq:gate}
+\end{equation}
+Khi $g_d\!\to\!0$, đầu ra tiến về dự báo nền; khi $g_d\!\to\!1$, nhánh hiệu chỉnh chi phối đầu ra, còn các giá trị trung gian nội suy liên tục giữa hai nhánh. Chính khả năng đưa $g_d$ về gần 0 giúp SAPRA hạn chế làm xấu những mô hình nền vốn đã tốt, vì mỗi lần can thiệp đều phải được ngữ cảnh cấp ngày biện minh.
+
+\subsection{Ràng buộc vật lý và hàm mục tiêu}
+
+Đầu ra thô được chiếu về miền hợp lệ:
+\begin{equation}
+    \hat{\mathbf{y}}_h=\Pi_{phys}(\tilde{\mathbf{y}}_h)=(1-m^{night}_h)\,[\tilde{\mathbf{y}}_h]_+,
+\end{equation}
+trong đó $m^{night}_h$ đánh dấu các bước dự báo không có ánh nắng và $m^{day}_h=1-m^{night}_h$. Dạng tổng quát đúng về mặt vật lý là $m^{night}_h=\mathbb{I}(\alpha_h\leq0)$ với $\alpha_h$ là góc cao Mặt Trời tại bước $h$, suy ra từ vĩ độ của hệ thống, ngày trong năm và giờ địa phương; dạng này áp dụng được ở \emph{mọi} vĩ độ. Các thực nghiệm trong bài sử dụng dạng xấp xỉ theo cửa sổ giờ cố định $[18\text{:}00,06\text{:}00)$, vốn chỉ hợp lệ ở vĩ độ thấp: tại hai hệ thống khảo sát ($11.64^\circ$N và $23.76^\circ$S) hai quy tắc cho cùng kết quả ở khoảng $96\%$ số giờ, phần khác biệt tập trung ở các giờ sát bình minh và hoàng hôn nơi công suất rất nhỏ. Ở vĩ độ cao, cửa sổ giờ cố định không còn phù hợp (mùa hè châu Âu trời còn sáng sau 22:00) và cần dùng dạng góc cao Mặt Trời. Với cả hai dạng, các đại lượng xác định $m^{night}_h$ đều đã biết tại thời điểm phát hành dự báo: giờ địa phương của bước $h$ suy ra từ đặc trưng thời gian tại bước cuối của cửa sổ quá khứ cộng độ lệch $h$, nên phép chiếu không sử dụng quan sát tương lai.
+
+SAPRA được tối ưu bằng hàm mục tiêu vận hành bốn thành phần:
+\begin{equation}
+    \mathcal{L}=\mathcal{L}_{forecast}+\beta\mathcal{L}_{L1}+\eta\mathcal{L}_{night}+\kappa\mathcal{L}_{keep}.
+\end{equation}
+Thành phần chính là hàm pinball bất đối xứng $\ell_\tau(y,\hat{y})=\max(\tau(y-\hat{y}),(\tau-1)(y-\hat{y}))$ với $\tau=0.90$, qua đó tăng mức phạt đối với dự báo thấp. Hàm này được nhân với trọng số đỉnh mềm $a_{h,c}=m^{day}_h(1+4m^{peak}_{h,c})$, trong đó $m^{peak}_{h,c}=\sigma((y_{h,c}/P_0-0.70)/0.04)$ và $P_0$ là hằng số chuẩn hóa đã nêu ở Mục~\ref{sec:impl}:
+\begin{equation}
+    \mathcal{L}_{forecast}=\frac{\sum_{h,c}a_{h,c}\,\ell_\tau(y_{h,c},\hat{y}_{h,c})/P_0}{\sum_{h,c}a_{h,c}+\epsilon}.
+\end{equation}
+Ba thành phần còn lại đều xử lý một tác dụng phụ cụ thể. Neo MAE bù lại độ chệch mà $\tau=0.90$ cố ý tạo ra, giữ mức dự báo tổng thể không trôi lên quá cao; nó lấy trung bình trên toàn bộ $HC$ phần tử, không loại bước đêm và không đánh trọng số đỉnh:
+\begin{equation}
+    \mathcal{L}_{L1}=\frac{1}{HC}\sum_{h,c}\frac{|\hat{y}_{h,c}-y_{h,c}|}{P_0}.
+\end{equation}
+Hạng $\mathcal{L}_{night}$ phạt đầu ra \emph{trước} phép chiếu tại các bước ban đêm: phép chiếu đã ép các bước này về 0 nên chúng không sinh gradient qua thành phần dự báo, khiến giá trị thô hoàn toàn tự do; hạng này phạt riêng phần dương, nhờ đó ngăn adapter học một hành vi ban đêm dương bất hợp lý mà chỉ có mặt nạ đang che đi:
+\begin{equation}
+    \mathcal{L}_{night}=\frac{\sum_{h,c}m^{night}_h\big(\operatorname{ReLU}(\tilde{y}_{h,c})/P_{ref}\big)^2}{\sum_{h,c}m^{night}_h+\epsilon},
+\end{equation}
+trong đó $P_{ref}=1$~kW là một thang cố định, không phải $P_0$. Vì hạng này bậc hai theo $\tilde{y}/P_{ref}$, giá trị của $P_{ref}$ ấn định trực tiếp trọng số tương đối của $\mathcal{L}_{night}$ so với các thành phần còn lại; chúng tôi cố định $P_{ref}=1$~kW để trọng số này nhất quán giữa hai địa điểm, và nếu thay đổi $P_{ref}$ thì $\eta$ phải được hiệu chỉnh tương ứng. Điều chuẩn cổng $\mathcal{L}_{keep}=\frac{1}{ND}\sum_{n,d}g_{n,d}$ đặt một chi phí cho việc can thiệp, bổ trợ cho nhánh giữ nguyên. Các hệ số được đặt là $\beta=0.25$, $\eta=0.05$ và $\kappa=0.01$.
+
+% ============================================================================
+\section{Dữ liệu và thiết lập thực nghiệm}
+\label{sec:impl}
+
+SAPRA được đánh giá trên hai bộ dữ liệu tại hai vùng khí hậu khác nhau (Bảng~\ref{tab:datasets}).
+
+\begin{table}[t]
+    \centering
+    \caption{Hai bộ dữ liệu thực nghiệm.}
+    \label{tab:datasets}
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        & \textbf{Trung Nam} & \textbf{DKASC} \\
+        \midrule
+        Vị trí        & Ninh Thuận, VN      & Alice Springs, AU \\
+        Toạ độ        & 11.64$^\circ$N, 108.94$^\circ$E & 23.76$^\circ$S, 133.87$^\circ$E \\
+        Công suất lắp đặt & 458 kWp          & nhiều mảng PV độc lập \\
+        AC giờ lớn nhất & 458.1 kW           & 234.7 kW \\
+        Hằng số $P_0$ & 458.1 kW            & 201.4 kW \\
+        Kênh mục tiêu & AC + DC ($C{=}2$)   & AC ($C{=}1$) \\
+        Kênh báo cáo  & AC                  & AC \\
+        Đặc trưng SCADA ($D_s$) & 29        & 16 \\
+        Số mẫu giờ, SCADA sau QC & 10{,}176 & 94{,}864 \\
+        Số mẫu giờ, sau ghép NWP & 10{,}176 & 40{,}841 \\
+        Giai đoạn     & 2025--2026          & 2015--2025 \\
+        NWP           & GFS hồi cứu         & GFS lịch sử (từ 2021) \\
+        Backbone      & 6 mô hình           & 6 mô hình \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Trong bài báo, $P_0$ là thang công suất chung cho từng địa điểm, được xác định bằng công suất mục tiêu giờ lớn nhất trong tập phát triển (huấn luyện và kiểm chứng, không gồm kiểm thử); với Trung Nam, cực đại được lấy trên cả hai kênh AC và DC. Đại lượng này được dùng để chuẩn hóa các đặc trưng công suất và hàm mất mát, độc lập với ngưỡng phân vị 90 dùng để tính Peak MAE. Các mô hình nền áp dụng RevIN theo từng cửa sổ và đảo chuẩn hóa trên các kênh mục tiêu; SAPRA làm việc trên thang công suất gốc, còn các đặc trưng ngữ cảnh được chuẩn hóa bằng các thang cố định nêu trong Mục~III.
+
+\subsection{Nhà máy Trung Nam (Việt Nam)}
+
+Dữ liệu SCADA của nhà máy Trung Nam ($11.64^\circ$N, $108.94^\circ$E; công suất lắp đặt 458~kWp; 102 inverter) được ghi với tần suất 1 phút trong giai đoạn 01/2025--02/2026. Quy trình tiền xử lý gồm tổng hợp dữ liệu từ 1 phút lên 1 giờ bằng các thống kê trung bình, cực tiểu, cực đại và độ lệch chuẩn; phát hiện các cặp (inverter, ngày) bị đóng băng, nhận biết qua biên độ trong ngày dưới 1~W kèm giá trị trung bình trên 0.5~W, và đặt các kênh này về 0 trước khi cộng dồn; khử nhiễu nền ban đêm bằng cách đặt mọi kênh AC và DC của inverter về 0 tại những phút vừa nằm trong khung tối cố định (trước 06:00 hoặc từ 18:00) vừa có mọi cảm biến bức xạ của nhà máy không vượt quá 5~W/m$^2$; sau xử lý, công suất AC ban đêm bằng đúng 0 ở $92.9\%$ số giờ của năm 2025 và $99.9\%$ số giờ của tập kiểm thử 2026; giới hạn độ ẩm ở 100\%; và nội suy các khoảng trống ngắn. Vector SCADA có $D_s=29$ đặc trưng, gồm 12 đặc trưng bức xạ, 8 đặc trưng công suất, 5 đặc trưng khí tượng và 4 đặc trưng thời gian. Hai mục tiêu là công suất AC và DC trung bình giờ ($C=2$). Dữ liệu năm 2025 được chia theo thời gian thành 90\% huấn luyện và 10\% kiểm chứng; hai tháng đầu năm 2026 được giữ lại làm tập kiểm thử.
+
+\subsection{Bộ dữ liệu công khai DKASC (Australia)}
+
+Đánh giá liên địa điểm sử dụng dữ liệu công khai của Desert Knowledge Australia Solar Centre (DKASC) tại Alice Springs, Northern Territory, Australia ($23.76^\circ$S, $133.87^\circ$E)~\cite{dkasc}. Dữ liệu có tần suất 5 phút trong giai đoạn 2015--2025, bao gồm nhiều hệ thống PV và một trạm khí tượng. Mục tiêu được xác định là tổng công suất AC toàn khu, bằng tổng kênh \texttt{Active\_Power} của các mảng inverter ($\sim235$~kW cực đại, $C=1$); bộ dữ liệu không cung cấp công suất DC.
+
+Dữ liệu thô chứa nhiều quan sát bất thường, trong đó có các đột biến công suất phi vật lý ở mức MW. Quy trình kiểm soát chất lượng giới hạn từng kênh trong $[0,100]$~kW và tổng công suất toàn khu trong $[0,400]$~kW, đặt công suất bằng 0 khi GHI $<5$~W/m$^2$, rồi tổng hợp dữ liệu từ 5 phút lên 1 giờ. Sau xử lý thu được 94{,}864 mẫu giờ với 16 đặc trưng, gồm các thống kê GHI, bức xạ tán xạ, nhiệt độ, độ ẩm, lượng mưa, công suất và thời gian.
+
+\textbf{Phân chia dữ liệu theo tính khả dụng của NWP.} Lịch sử SCADA tại DKASC bao phủ giai đoạn 2015--2025, còn dữ liệu GFS từ Open-Meteo Historical Forecast API bắt đầu từ khoảng 03/2021. Các khoảng huấn luyện, kiểm chứng và kiểm thử được xác định như sau:
+\begin{itemize}
+    \item \textbf{Mô hình nền} (chỉ SCADA): huấn luyện trên giai đoạn 2015--2022 và kiểm chứng trên năm 2023.
+    \item \textbf{Adapter} (SCADA và NWP): huấn luyện trên giai đoạn 2021--2022, kiểm chứng trên năm 2023 và kiểm thử trên giai đoạn \emph{2024--2025}.
+\end{itemize}
+Cả hai phương án sử dụng cùng một mô hình nền đã đóng băng và được đánh giá trên cùng các cửa sổ kiểm thử; chênh lệch chỉ số biểu diễn tác động gia tăng của tầng hiệu chỉnh SAPRA. Mọi giai đoạn huấn luyện và kiểm chứng đều kết thúc trước tập kiểm thử 2024--2025.
+
+\subsection{NWP và chỉ số đánh giá}
+
+NWP gồm 13 biến GFS với tần suất giờ và được đồng bộ với SCADA theo thời điểm hợp lệ. Mỗi mẫu gồm cửa sổ SCADA quá khứ dài $L$ và chuỗi NWP tương ứng với $H$ bước mục tiêu. Ba phương pháp được đánh giá trên cùng các cửa sổ: mô hình nền nguyên bản (Raw), mô hình nền sau phép chiếu không âm và triệt tiêu ban đêm (Backbone+Physics), và SAPRA. Backbone+Physics không có tham số học thêm và sử dụng đúng phép chiếu vật lý mà SAPRA áp dụng, với cùng mặt nạ ban đêm. Các chỉ số gồm MAE; Peak MAE, tính trên các mẫu có công suất thực vượt ngưỡng $q_{0.9}$; $R^2$; và Night MAE. Ngưỡng $q_{0.9}$ là phân vị 90 của các giá trị thực dương trên tập kiểm thử, gộp mọi cửa sổ, mọi bước dự báo và mọi kênh mục tiêu; với Trung Nam, hai kênh AC và DC được gộp chung. Mỗi cặp địa điểm--tầm dự báo có đúng một ngưỡng, dùng chung cho cả sáu mô hình nền và cả ba phương pháp, nên phép so sánh theo hàng luôn thực hiện trên cùng một tập mẫu. Ngưỡng này chỉ phục vụ báo cáo, không tham gia huấn luyện, dừng sớm hay lựa chọn mô hình. Gain vật lý là mức giảm MAE từ Raw đến Backbone+Physics; Gain gia tăng của SAPRA, ký hiệu $\Delta_{phys}$, lấy Backbone+Physics làm tham chiếu.
+
+\textbf{Thiết lập huấn luyện.} Các thời điểm phát hành dự báo cách nhau một giờ; chỉ những cửa sổ $L+H$ liên tục mới được sử dụng. Mô hình nền và SAPRA được huấn luyện tối đa lần lượt 25 và 50 epoch. Tại Trung Nam, hai giai đoạn dùng cùng batch size trong Bảng~\ref{tab:window_setup}; tại DKASC, backbone dùng batch size 32 và SAPRA dùng giá trị trong bảng. Dự báo nền sau đó được đóng băng và tiền tính với batch size 128. Mỗi tổ hợp địa điểm--mô hình nền--tầm dự báo sử dụng một SAPRA được khởi tạo và huấn luyện độc lập, không chia sẻ tham số. Adapter được tối ưu bằng AdamW~\cite{adamw} ($\text{lr}=10^{-3}$, weight decay $10^{-4}$) với cosine annealing, chặn chuẩn gradient ở 1.0, dừng sớm sau 12 epoch không cải thiện và seed 42. Các thí nghiệm chính sử dụng $\tau=0.90$; phân tích độ nhạy huấn luyện lại LSTM với $\tau=0.50$ tại hai tầm biên $H\in\{24,336\}$, giữ nguyên mọi thành phần mất mát và siêu tham số khác. Adapter có 2{,}657 tham số khả huấn khi $C=2$ và 2{,}493 tham số khi $C=1$.
+
+\begin{table*}[t]
+    \centering
+    \caption{Thiết lập cửa sổ và số mẫu theo tầm dự báo. BS là batch size của SAPRA; số mẫu được trình bày theo thứ tự huấn luyện/kiểm chứng/kiểm thử, riêng cột backbone DKASC gồm huấn luyện/kiểm chứng. Các giá trị không phụ thuộc vào kiến trúc backbone.}
+    \label{tab:window_setup}
+    \footnotesize
+    \setlength{\tabcolsep}{5pt}
+    \begin{tabular}{@{}rrrrlll@{}}
+        \toprule
+        $H$ & $L$ & \multicolumn{2}{c}{BS SAPRA} & Trung Nam & DKASC backbone & DKASC SAPRA \\
+        \cmidrule(lr){3-4}
+        & & TN & DKASC & train/val/test & train/val & train/val/test \\
+        \midrule
+         24 & 24 & 32 & 32 & 7{,}841/872/1{,}393 & 69{,}082/8{,}351 & 15{,}200/8{,}351/16{,}743 \\
+         48 & 72 & 16 & 16 & 7{,}776/865/1{,}369 & 68{,}602/8{,}063 & 14{,}936/8{,}063/16{,}504 \\
+         72 & 72 & 16 & 16 & 7{,}755/862/1{,}345 & 68{,}458/7{,}967 & 14{,}864/7{,}967/16{,}408 \\
+        168 & 72 &  8 &  8 & 7{,}668/853/1{,}249 & 67{,}882/7{,}583 & 14{,}576/7{,}583/16{,}024 \\
+        336 & 72 &  4 &  8 & 7{,}517/836/1{,}081 & 66{,}874/6{,}911 & 14{,}072/6{,}911/15{,}352 \\
+        \bottomrule
+    \end{tabular}
+\end{table*}
+
+\textbf{Nguồn NWP.} NWP được truy xuất qua Open-Meteo và đồng bộ theo thời điểm hợp lệ. Dữ liệu Trung Nam sử dụng đầu cuối lưu trữ (\emph{archive}); dữ liệu DKASC sử dụng Historical Forecast API với chuỗi ghép từ các dự báo có bước dẫn ngắn. Các thí nghiệm chính sử dụng cấu hình hồi cứu này. Mục~\ref{sec:nwplag} báo cáo thêm kết quả với Open-Meteo Previous-Runs tại các bước dẫn 1, 3, 5 và 7 ngày.
+
+% ============================================================================
+\section{Kết quả}
+
+\subsection{Nhà máy Trung Nam: sáu mô hình nền, năm tầm dự báo}
+
+Bảng~\ref{tab:tn_all} trình bày kết quả của 30 cấu hình, tương ứng với sáu mô hình nền và năm tầm dự báo; Bảng~\ref{tab:tn_summary} báo cáo giá trị trung bình theo tầm dự báo.
+
+\begin{table*}[t]
+    \centering
+    \caption{Kết quả tại Trung Nam trên 30 cấu hình mô hình nền--tầm dự báo. MAE tính theo kW; $\Delta_{phys}$ và Peak $\Delta_{phys}$ là tỉ lệ giảm sai số của SAPRA so với Backbone+Physics.}
+    \label{tab:tn_all}
+    \footnotesize
+    \setlength{\tabcolsep}{6pt}
+    \begin{tabular}{c l r r r r r r}
+        \toprule
+        \textbf{H} & \textbf{Backbone} & \textbf{Raw} & \textbf{+Physics} & \textbf{SAPRA} & $\boldsymbol{\Delta}_{phys}$ & \textbf{Peak $\boldsymbol{\Delta}_{phys}$} & \textbf{R\textsuperscript{2}} \\
+        \midrule
+        \multirow{6}{*}{24h}
+         & iTransformer & 26.8 & 25.4 & 24.8 & +2.2\% & +52.3\% & 0.879 \\
+                              & LSTM         & 27.2 & 25.7 & 25.0 & +2.8\% & +54.6\% & 0.880 \\
+                              & DLinear      & 26.7 & 26.2 & 24.9 & +5.2\% & +31.7\% & 0.880 \\
+                              & TSMixer      & 27.5 & 25.7 & 22.9 & +10.7\% & +63.4\% & 0.894 \\
+                              & TimeKAN      & 28.1 & 25.7 & 23.9 & +7.2\% & +44.7\% & 0.891 \\
+                              & NHiTS        & 30.2 & 29.8 & 25.1 & +15.8\% & +63.1\% & 0.882 \\
+        \midrule
+        \multirow{6}{*}{48h}
+         & iTransformer & 27.4 & 25.1 & 25.4 & $-$1.0\% & +49.5\% & 0.875 \\
+                              & LSTM         & 28.5 & 26.6 & 25.3 & +5.0\% & +50.3\% & 0.874 \\
+                              & DLinear      & 26.2 & 25.4 & 24.4 & +4.2\% & +56.9\% & 0.875 \\
+                              & TSMixer      & 26.9 & 24.9 & 23.8 & +4.7\% & +49.8\% & 0.880 \\
+                              & TimeKAN      & 26.3 & 24.3 & 22.6 & +6.9\% & +42.4\% & 0.898 \\
+                              & NHiTS        & 31.0 & 30.3 & 26.2 & +13.3\% & +65.1\% & 0.873 \\
+        \midrule
+        \multirow{6}{*}{72h}
+         & iTransformer & 27.9 & 25.8 & 24.4 & +5.4\% & +62.3\% & 0.877 \\
+                              & LSTM         & 29.2 & 27.4 & 24.5 & +10.5\% & +54.8\% & 0.878 \\
+                              & DLinear      & 26.6 & 25.9 & 23.7 & +8.4\% & +53.3\% & 0.881 \\
+                              & TSMixer      & 26.9 & 24.9 & 23.8 & +4.6\% & +44.8\% & 0.883 \\
+                              & TimeKAN      & 26.9 & 24.9 & 24.2 & +3.1\% & +40.8\% & 0.882 \\
+                              & NHiTS        & 31.0 & 29.9 & 24.7 & +17.3\% & +60.2\% & 0.883 \\
+        \midrule
+        \multirow{6}{*}{168h}
+         & iTransformer & 27.8 & 26.2 & 23.1 & +12.0\% & +54.4\% & 0.891 \\
+                              & LSTM         & 36.9 & 35.6 & 24.9 & +30.0\% & +63.5\% & 0.888 \\
+                              & DLinear      & 26.3 & 25.7 & 22.4 & +12.9\% & +60.1\% & 0.896 \\
+                              & TSMixer      & 29.0 & 26.6 & 22.6 & +14.9\% & +47.0\% & 0.897 \\
+                              & TimeKAN      & 28.3 & 26.6 & 23.0 & +13.4\% & +51.0\% & 0.894 \\
+                              & NHiTS        & 35.0 & 34.5 & 23.8 & +30.9\% & +71.2\% & 0.892 \\
+        \midrule
+        \multirow{6}{*}{336h}
+         & iTransformer & 27.9 & 26.3 & 22.5 & +14.4\% & +56.8\% & 0.899 \\
+                              & LSTM         & 32.3 & 30.8 & 21.3 & +30.7\% & +73.3\% & 0.906 \\
+                              & DLinear      & 26.4 & 25.6 & 22.5 & +11.9\% & +70.5\% & 0.884 \\
+                              & TSMixer      & 35.8 & 34.6 & 23.1 & +33.1\% & +70.9\% & 0.892 \\
+                              & TimeKAN      & 28.4 & 25.8 & 20.9 & +19.2\% & +57.2\% & 0.912 \\
+                              & NHiTS        & 35.9 & 35.2 & 23.5 & +33.4\% & +68.0\% & 0.897 \\
+        \bottomrule
+    \end{tabular}
+\end{table*}
+
+\begin{table}[t]
+    \centering
+    \caption{Kết quả trung bình tại Trung Nam theo tầm dự báo trên sáu mô hình nền. Các cột MAE là trung bình của sáu giá trị MAE; $\Delta_{phys}$ và Peak $\Delta_{phys}$ là trung bình của sáu tỉ lệ cải thiện tính riêng cho từng mô hình nền, nên nói chung không bằng tỉ lệ suy ra từ hai cột MAE trung bình.}
+    \label{tab:tn_summary}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{l r r r r r r}
+        \toprule
+        \textbf{H} & \textbf{Raw} & \textbf{+Phys.} & \textbf{SAPRA} & $\boldsymbol{\Delta}_{phys}$ & \textbf{Peak $\boldsymbol{\Delta}_{phys}$} & \textbf{R\textsuperscript{2}} \\
+        \midrule
+        24h & 27.8 & 26.4 & 24.4 & +7.3\% & +51.7\% & 0.884 \\
+        48h & 27.7 & 26.1 & 24.6 & +5.5\% & +52.3\% & 0.879 \\
+        72h & 28.1 & 26.5 & 24.2 & +8.2\% & +52.7\% & 0.881 \\
+        168h & 30.5 & 29.2 & 23.3 & +19.0\% & +57.9\% & 0.893 \\
+        336h & 31.1 & 29.7 & 22.3 & +23.8\% & +66.1\% & 0.898 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Phép chiếu vật lý tự nó làm giảm MAE trung bình của mô hình nền ở cả năm tầm dự báo. Sau khi đã kiểm soát hiệu ứng này, SAPRA tiếp tục giảm MAE trong 29/30 cấu hình; ngoại lệ duy nhất là iTransformer tại $H=48$ ($\Delta_{phys}=-1.0\%$). Từ $H=72$ trở lên, SAPRA tốt hơn Backbone+Physics trong toàn bộ 18 cấu hình. Gain gia tăng trung bình tăng từ $7.3\%$ ở 24~giờ lên $23.8\%$ ở 336~giờ. Tại $H=336$, MAE của SAPRA nằm trong khoảng 20.9--23.5~kW, hẹp hơn khoảng 25.6--35.2~kW của Backbone+Physics. Peak $\Delta_{phys}$ đạt trung bình $51.7\%$ ở 24~giờ và $66.1\%$ ở 336~giờ, cho thấy cải thiện vùng công suất cao không thể quy hoàn toàn cho phép chiếu đầu ra.
+
+\textbf{Phân giải sai số theo bước dẫn.} Mỗi tầm dự báo sử dụng một tập cửa sổ kiểm thử riêng do yêu cầu cửa sổ liên tục và điều kiện biên $L+H$. Số cửa sổ giảm từ 1{,}393 tại $H=24$ xuống 1{,}081 tại $H=336$, đồng thời tập thời điểm mục tiêu thay đổi theo $H$. Với phép chiếu vật lý, Night MAE của SAPRA gần như bằng không: $0.13$--$0.16$~W ở cả năm tầm dự báo, và \emph{giống hệt nhau} giữa cả sáu mô hình nền tại mỗi tầm. Đây là hệ quả trực tiếp của việc công suất ban đêm bị ép về đúng 0, khiến đại lượng này không còn phụ thuộc mô hình nền. Để đối chiếu, mô hình nền nguyên bản dự báo trung bình 2{,}679--3{,}239~W công suất ban đêm tùy tầm dự báo (dao động 892--5{,}131~W giữa các mô hình), tức một lượng công suất không tồn tại mà đơn vị điều độ vẫn phải dự phòng. Hình~\ref{fig:leadtime} trình bày MAE theo từng bước dẫn trên cùng một tập thời điểm phát hành của mô hình $H=336$, qua đó cung cấp phép đối chiếu có cùng thành phần mẫu.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig_leadtime_curve.png}
+    \caption{MAE theo bước dẫn trên cùng một tập thời điểm phát hành (LSTM, $H=336$, Trung Nam). Đường ``day steps only'' gồm các bước ban ngày và sử dụng cùng thành phần mẫu tại mỗi bước dẫn.}
+    \label{fig:leadtime}
+\end{figure}
+
+\subsection{DKASC Alice Springs: đánh giá liên địa điểm}
+
+Tại DKASC, SAPRA được đánh giá với sáu mô hình nền và năm tầm dự báo, tạo thành 30 cấu hình theo cùng quy trình huấn luyện hai giai đoạn. Bảng~\ref{tab:dkasc_all} trình bày kết quả trên tập kiểm thử 2024--2025; Bảng~\ref{tab:dkasc_summary} báo cáo giá trị trung bình theo tầm dự báo.
+
+\begin{table*}[t]
+    \centering
+    \caption{Kết quả tại DKASC trên 30 cấu hình, kiểm thử trên giai đoạn 2024--2025. MAE tính theo kW; $\Delta_{phys}$ và Peak $\Delta_{phys}$ là tỉ lệ giảm sai số của SAPRA so với Backbone+Physics.}
+    \label{tab:dkasc_all}
+    \footnotesize
+    \setlength{\tabcolsep}{6pt}
+    \begin{tabular}{c l r r r r r r}
+        \toprule
+        \textbf{H} & \textbf{Backbone} & \textbf{Raw} & \textbf{+Physics} & \textbf{SAPRA} & $\boldsymbol{\Delta}_{phys}$ & \textbf{Peak $\boldsymbol{\Delta}_{phys}$} & \textbf{R\textsuperscript{2}} \\
+        \midrule
+        \multirow{6}{*}{24h}
+         & iTransformer & 6.94 & 6.69 & 7.08 & $-$5.8\% & +42.4\% & 0.914 \\
+                              & LSTM         & 7.29 & 7.08 & 7.05 & +0.5\% & +31.8\% & 0.913 \\
+                              & DLinear      & 7.82 & 7.83 & 7.31 & +6.6\% & +50.9\% & 0.902 \\
+                              & TSMixer      & 6.54 & 6.55 & 6.79 & $-$3.8\% & +34.7\% & 0.913 \\
+                              & TimeKAN      & 7.41 & 7.02 & 6.74 & +4.1\% & +59.8\% & 0.918 \\
+                              & NHiTS        & 7.81 & 7.79 & 7.23 & +7.2\% & +61.4\% & 0.916 \\
+        \midrule
+        \multirow{6}{*}{48h}
+         & iTransformer & 7.84 & 7.54 & 7.24 & +4.0\% & +48.8\% & 0.903 \\
+                              & LSTM         & 8.02 & 7.77 & 7.69 & +1.1\% & +40.9\% & 0.896 \\
+                              & DLinear      & 8.50 & 8.49 & 7.49 & +11.7\% & +62.6\% & 0.908 \\
+                              & TSMixer      & 7.47 & 7.27 & 7.10 & +2.4\% & +51.0\% & 0.910 \\
+                              & TimeKAN      & 8.02 & 7.60 & 7.19 & +5.5\% & +58.2\% & 0.906 \\
+                              & NHiTS        & 8.42 & 8.37 & 7.14 & +14.7\% & +64.1\% & 0.914 \\
+        \midrule
+        \multirow{6}{*}{72h}
+         & iTransformer & 8.11 & 7.86 & 7.39 & +6.0\% & +50.8\% & 0.903 \\
+                              & LSTM         & 8.44 & 8.14 & 7.91 & +2.9\% & +45.9\% & 0.889 \\
+                              & DLinear      & 9.12 & 9.12 & 7.28 & +20.2\% & +76.2\% & 0.905 \\
+                              & TSMixer      & 7.97 & 7.94 & 7.69 & +3.1\% & +37.4\% & 0.888 \\
+                              & TimeKAN      & 8.40 & 7.96 & 7.10 & +10.7\% & +57.6\% & 0.907 \\
+                              & NHiTS        & 8.67 & 8.67 & 7.33 & +15.5\% & +66.2\% & 0.910 \\
+        \midrule
+        \multirow{6}{*}{168h}
+         & iTransformer & 8.85 & 8.53 & 7.08 & +17.1\% & +51.6\% & 0.911 \\
+                              & LSTM         & 8.85 & 8.61 & 7.56 & +12.2\% & +51.5\% & 0.902 \\
+                              & DLinear      & 10.28 & 10.22 & 7.48 & +26.8\% & +77.8\% & 0.901 \\
+                              & TSMixer      & 8.57 & 8.50 & 7.06 & +16.9\% & +49.7\% & 0.910 \\
+                              & TimeKAN      & 9.11 & 8.72 & 7.29 & +16.4\% & +57.2\% & 0.910 \\
+                              & NHiTS        & 9.11 & 9.08 & 7.49 & +17.5\% & +62.2\% & 0.908 \\
+        \midrule
+        \multirow{6}{*}{336h}
+         & iTransformer & 8.94 & 8.69 & 7.14 & +17.9\% & +42.3\% & 0.908 \\
+                              & LSTM         & 9.01 & 8.88 & 7.96 & +10.4\% & +41.0\% & 0.888 \\
+                              & DLinear      & 10.59 & 10.59 & 7.27 & +31.3\% & +79.3\% & 0.904 \\
+                              & TSMixer      & 8.43 & 8.40 & 7.14 & +15.0\% & +44.0\% & 0.905 \\
+                              & TimeKAN      & 9.36 & 8.94 & 7.36 & +17.7\% & +61.9\% & 0.906 \\
+                              & NHiTS        & 9.33 & 9.27 & 7.11 & +23.3\% & +59.1\% & 0.914 \\
+        \bottomrule
+    \end{tabular}
+\end{table*}
+
+\begin{table}[t]
+    \centering
+    \caption{Kết quả trung bình tại DKASC theo tầm dự báo trên sáu mô hình nền. Các cột MAE là trung bình của sáu giá trị MAE; $\Delta_{phys}$ và Peak $\Delta_{phys}$ là trung bình của sáu tỉ lệ cải thiện tính riêng cho từng mô hình nền, nên nói chung không bằng tỉ lệ suy ra từ hai cột MAE trung bình.}
+    \label{tab:dkasc_summary}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{l r r r r r r}
+        \toprule
+        \textbf{H} & \textbf{Raw} & \textbf{+Phys.} & \textbf{SAPRA} & $\boldsymbol{\Delta}_{phys}$ & \textbf{Peak $\boldsymbol{\Delta}_{phys}$} & \textbf{R\textsuperscript{2}} \\
+        \midrule
+        24h & 7.30 & 7.16 & 7.03 & +1.4\% & +46.8\% & 0.913 \\
+        48h & 8.04 & 7.84 & 7.31 & +6.6\% & +54.3\% & 0.906 \\
+        72h & 8.45 & 8.28 & 7.45 & +9.7\% & +55.7\% & 0.900 \\
+        168h & 9.13 & 8.94 & 7.33 & +17.8\% & +58.3\% & 0.907 \\
+        336h & 9.28 & 9.13 & 7.33 & +19.3\% & +54.6\% & 0.904 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Tại DKASC, SAPRA giảm Peak MAE so với Backbone+Physics trong cả 30 cấu hình, với mức giảm từ $31.8\%$ đến $79.3\%$. MAE tổng giảm trong 28/30 cấu hình; hai ngoại lệ là iTransformer và TSMixer tại $H=24$, với $\Delta_{phys}$ lần lượt bằng $-5.8\%$ và $-3.8\%$. Từ $H=48$ trở lên, SAPRA tốt hơn Backbone+Physics trong toàn bộ 24 cấu hình. Gain gia tăng trung bình tăng từ $1.4\%$ ở 24~giờ lên $19.3\%$ ở 336~giờ; tại $H=336$, MAE trung bình lần lượt là 9.28, 9.13 và 7.33~kW cho Raw, Backbone+Physics và SAPRA. Hai ngoại lệ ở tầm ngắn, cùng với Peak $\Delta_{phys}$ dương, phản ánh sự bù trừ giữa sai số vùng đỉnh và ngoài vùng đỉnh khi sử dụng mục tiêu bất đối xứng.
+
+\textbf{Tổng hợp trực quan.} Để bổ sung cho phép đối chiếu gia tăng với Backbone+Physics trong Bảng~\ref{tab:tn_all} và Bảng~\ref{tab:dkasc_all}, Hình~\ref{fig:gain} biểu diễn mức giảm sai số tổng thể của SAPRA so với Raw. Mức giảm MAE nhìn chung tăng theo tầm dự báo tại cả hai địa điểm, trong khi mức giảm Peak MAE duy trì cao ngay từ tầm ngắn. Hình~\ref{fig:scatter} cho thấy MAE của SAPRA tập trung trong khoảng xấp xỉ 6.7--8.0~kW trên 30 cấu hình DKASC, hẹp hơn khoảng 6.5--10.6~kW của Raw; 28/30 điểm nằm dưới đường $y=x$. Điều này cho thấy adapter làm giảm đáng kể độ nhạy của kết quả cuối đối với lựa chọn mô hình nền trong các cấu hình khảo sát. Hình~\ref{fig:dkforecast} minh họa một cửa sổ 72~giờ: SAPRA bám sát đỉnh ngày thứ ba hơn LSTM và đặt công suất ban đêm về 0; MAE của cửa sổ giảm từ 2.22 xuống 1.09~kW.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{fig_gain_vs_horizon.png}
+    \caption{Mức giảm sai số của SAPRA so với Raw theo tầm dự báo tại hai địa điểm. (a) Mức giảm MAE tổng nhìn chung tăng theo tầm dự báo; (b) mức giảm Peak MAE duy trì cao ở mọi tầm dự báo.}
+    \label{fig:gain}
+\end{figure*}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig_dkasc_scatter.png}
+    \caption{So sánh MAE của SAPRA và Raw trên 30 cấu hình DKASC. Có 28/30 điểm nằm dưới đường $y=x$; MAE của SAPRA phân bố trong một khoảng hẹp hơn.}
+    \label{fig:scatter}
+\end{figure}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{fig_dkasc_forecast.png}
+    \caption{Cửa sổ dự báo đại diện tại DKASC (LSTM, $H=72$). SAPRA bám sát đỉnh công suất ngày thứ ba hơn mô hình nền và đặt công suất ban đêm về 0.}
+    \label{fig:dkforecast}
+\end{figure*}
+
+% ============================================================================
+\section{Phân tích}
+
+\subsection{Độ nhạy theo mức bất đối xứng của hàm pinball}
+
+Với riêng thành phần pinball, $\tau=0.50$ tương ứng với mục tiêu trung vị có điều kiện và do đó phù hợp tự nhiên với MAE. Tuy nhiên, hàm mục tiêu đầy đủ của SAPRA còn chứa trọng số đỉnh, neo MAE, phạt ban đêm và điều chuẩn cổng. Để đặc trưng hóa tác động của mức bất đối xứng trong mục tiêu tổng hợp này, ta đối chiếu hai giá trị $\tau\in\{0.50,0.90\}$ với LSTM tại hai tầm biên $H\in\{24,336\}$ trên cả hai địa điểm; cấu hình $\tau=0.90$ chính là cấu hình của lưới thí nghiệm chính, còn $\tau=0.50$ được huấn luyện bổ sung. Mô hình nền, phân chia dữ liệu, seed, phép chiếu vật lý và mọi siêu tham số khác được giữ nguyên; mỗi cấu hình $\tau$ sử dụng một adapter được huấn luyện độc lập. Kết quả được trình bày trong Bảng~\ref{tab:tau_sensitivity}.
+
+\begin{table*}[t]
+    \centering
+    \caption{Độ nhạy theo $\tau$ với LSTM. MAE và Peak MAE tính theo kW; $\Delta_{phys}$ lấy Backbone+Physics làm tham chiếu.}
+    \label{tab:tau_sensitivity}
+    \footnotesize
+    \setlength{\tabcolsep}{8pt}
+    \begin{tabular}{l r r r r r r r}
+        \toprule
+        \textbf{Địa điểm} & \textbf{H} & $\boldsymbol{\tau}$ & \textbf{MAE} & \textbf{Peak MAE} & $\boldsymbol{\Delta}_{phys}$ & \textbf{Peak $\boldsymbol{\Delta}_{phys}$} & \textbf{R\textsuperscript{2}} \\
+        \midrule
+        \multirow{4}{*}{Trung Nam}
+          & 24  & 0.90 & 24.992 & 23.740 & +2.8\% & +54.6\% & 0.8804 \\
+          & 24  & 0.50 & 23.149 & 57.082 & +9.9\% & $-$9.1\% & 0.9128 \\
+          & 336 & 0.90 & 21.316 & 26.644 & +30.7\% & +73.3\% & 0.9059 \\
+          & 336 & 0.50 & 20.414 & 44.084 & +33.6\% & +55.8\% & 0.9294 \\
+        \midrule
+        \multirow{4}{*}{DKASC}
+          & 24  & 0.90 & 7.050 & 7.290 & +0.5\% & +31.8\% & 0.9130 \\
+          & 24  & 0.50 & 5.950 & 7.838 & +16.0\% & +26.7\% & 0.9397 \\
+          & 336 & 0.90 & 7.956 & 6.565 & +10.4\% & +41.0\% & 0.8883 \\
+          & 336 & 0.50 & 6.088 & 7.589 & +31.5\% & +31.8\% & 0.9394 \\
+        \bottomrule
+    \end{tabular}
+\end{table*}
+
+Trong cả bốn cặp khảo sát, $\tau=0.50$ cho MAE tổng thấp hơn còn $\tau=0.90$ cho Peak MAE thấp hơn; không cấu hình nào tốt hơn ở cả hai chỉ số. Khoảng cách rõ nhất tại Trung Nam với $H=24$, nơi Peak MAE tăng từ 23.7 lên 57.1~kW khi chuyển sang $\tau=0.50$, đủ để Peak $\Delta_{phys}$ chuyển sang âm ($-9.1\%$), tức kém hơn chính đối chứng vật lý, dù MAE tổng giảm. Trên DKASC, $\tau=0.50$ giảm MAE tổng mạnh (tới $+31.5\%$ tại $H=336$) nhưng vẫn kèm Peak MAE cao hơn. Do đó $\tau$ biểu diễn một lựa chọn vận hành giữa sai số tổng hợp và độ chính xác tại vùng công suất cao, thay vì một giá trị tối ưu phổ quát. Lưới thí nghiệm chính giữ $\tau=0.90$ theo mục tiêu ưu tiên vùng đỉnh đã xác định trước; phân tích này không được dùng để chọn $\tau$ riêng cho từng tầm dự báo theo kết quả kiểm thử.
+
+\subsection{Phân tích loại bỏ thành phần}
+
+Để định lượng đóng góp của từng thành phần, các biến thể loại bỏ thành phần được huấn luyện với LSTM tại $H=48$ (Bảng~\ref{tab:ablation}); mọi mức cải thiện đều quy chiếu về Backbone+Physics như trong các bảng kết quả chính. Phần dư $\boldsymbol{\delta}_h$ có ảnh hưởng lớn nhất: loại bỏ thành phần này làm MAE tăng từ 25.3 lên 55.2~kW và Peak MAE tăng gần chín lần. Tổ hợp lồi của dự báo nền và dự báo NWP bị chặn trong miền giá trị của hai nguồn, còn phần dư bổ sung một bậc tự do cộng tính cho phép vượt ra ngoài miền đó. Hai thành phần tiếp theo có vai trò tương đương nhau: thay quyết định cấp ngày bằng cổng cấp giờ đẩy MAE lên 45.9~kW, và bỏ bộ hiệu chỉnh NWP đẩy MAE lên 43.6~kW; cả hai đều kém hơn chính mô hình nền, cho thấy tín hiệu NWP chỉ hữu ích khi được hiệu chỉnh về thang công suất và được định tuyến ở mức ngày. Ngược lại, ba biến thể giữ nguyên cấu trúc chính (bỏ cổng, cố định $\lambda$, bỏ nhúng chế độ) chỉ suy giảm nhẹ, cho thấy chúng tinh chỉnh hơn là quyết định. Đáng chú ý, biến thể bỏ nhúng chế độ đạt Peak $\Delta_{phys}$ cao nhất ($+54.1\%$ so với $+50.3\%$ của bản đầy đủ) nhưng MAE tổng kém hơn, phản ánh đúng đánh đổi giữa vùng đỉnh và sai số tổng thể đã quan sát trong phân tích $\tau$.
+
+\begin{table}[t]
+    \centering
+    \caption{Phân tích loại bỏ thành phần trên LSTM, $H=48$ (Trung Nam).}
+    \label{tab:ablation}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{l c c c c}
+        \toprule
+        \textbf{Biến thể} & \textbf{MAE (W)} & $\boldsymbol{\Delta}_{phys}$ & \textbf{Peak (W)} & \textbf{Peak $\boldsymbol{\Delta}_{phys}$} \\
+        \midrule
+        \textbf{SAPRA đầy đủ} & \textbf{25{,}271} & \textbf{+5.0} & \textbf{22{,}769} & \textbf{+50.3} \\
+        \midrule
+        Không cổng ($g_d\equiv1$) & 25{,}901 & +2.6 & 30{,}419 & +33.6 \\
+        Cố định $\lambda=0.5$ & 26{,}266 & +1.3 & 26{,}860 & +41.3 \\
+        Không $\boldsymbol{\delta}_h$ & 55{,}235 & $-$107.7 & 202{,}221 & $-$341.6 \\
+        Cổng cấp giờ & 45{,}886 & $-$72.5 & 117{,}850 & $-$157.3 \\
+        Không hiệu chỉnh NWP & 43{,}560 & $-$63.8 & 127{,}938 & $-$179.4 \\
+        Không nhúng chế độ & 26{,}126 & +1.8 & 21{,}024 & +54.1 \\
+        \midrule
+        Chỉ mô hình nền (Raw) & 28{,}513 & -- & 45{,}797 & -- \\
+        Mô hình nền + Physics & 26{,}599 & -- & 45{,}797 & -- \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{So sánh với các phương pháp đơn giản}
+
+Bảng~\ref{tab:simple} so sánh SAPRA với ba cách tích hợp NWP tại $H=48$, tất cả cùng quy chiếu về Backbone+Physics. \textbf{NWP-only MLP} bỏ hoàn toàn chuỗi SCADA và ánh xạ trực tiếp khối NWP đã làm phẳng sang toàn bộ tầm dự báo bằng một MLP $H\cdot V=624\!\to\!128\!\to\!64\!\to\!H\cdot C=96$ với kích hoạt SiLU và dropout $0.1$ ($94{,}496$ tham số). Giống Early-Fusion, đây là một mô hình dùng chung cho cả sáu dòng. Nó kém hơn mô hình nền ở năm trong sáu cấu hình ($-11.1\%$ đến $-21.5\%$) và chỉ tốt hơn với NHiTS ($+2.4\%$), xác nhận NWP không thay thế được tín hiệu vận hành. \textbf{Linear Fusion}, $\hat{y}=\alpha y_{base}+\beta y_{nwp}+b$, dùng ba vô hướng dùng chung cho mọi bước và mọi kênh, cộng với chính bộ hiệu chỉnh NWP của SAPRA ($V\!\to\!16\!\to\!C$, $258$ tham số) để sinh $y_{nwp}$; tổng cộng $261$ tham số. Biến thể này kém hơn ở cả sáu cấu hình ($-41.0\%$ đến $-104.1\%$): một tổ hợp tuyến tính cố định không mô tả được quan hệ phụ thuộc ngữ cảnh giữa hai nguồn. \textbf{Early-Fusion} huấn luyện lại một mô hình LSTM với khối NWP ghép vào đầu vào ($D_s+H\cdot V=653$ chiều, $546{,}682$ tham số). Đây là cùng một mô hình cho cả sáu dòng, nên MAE của nó không đổi ($26{,}393$~W) và chỉ phần trăm thay đổi theo mốc của từng dòng; cách này cải thiện ở hai trong sáu cấu hình, cao nhất $+12.8\%$ với NHiTS. SAPRA cho kết quả tốt nhất trong bốn phương pháp ở cả sáu mô hình nền, trong khi chỉ bổ sung $2{,}657$ tham số, nhỏ hơn Early-Fusion khoảng $206$ lần và nhỏ hơn NWP-only MLP ($94{,}496$ tham số) khoảng $36$ lần. Linear Fusion có ít tham số hơn SAPRA ($261$) nhưng kém hơn ở mọi cấu hình, cho thấy dung lượng không phải yếu tố quyết định ở đây.
+
+\begin{table}[t]
+    \centering
+    \caption{So sánh mức thay đổi MAE (\%) so với Backbone+Physics tại $H=48$, Trung Nam. NWP-only MLP và Early-Fusion đều là một mô hình dùng chung cho cả sáu dòng; phần trăm khác nhau chỉ vì mỗi dòng lấy mô hình nền của riêng nó làm mốc.}
+    \label{tab:simple}
+    \footnotesize
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabular}{l r r r r}
+        \toprule
+        \textbf{Backbone} & \textbf{NWP-only} & \textbf{Linear} & \textbf{Early-Fus.} & \textbf{SAPRA} \\
+        \midrule
+        iTransformer & $-$17.6 & $-$77.6 & $-$5.1 & \textbf{$-$1.0} \\
+        LSTM         & $-$11.1 & $-$104.1 & +0.7 & \textbf{+5.0} \\
+        DLinear      & $-$16.3 & $-$46.4 & $-$3.9 & \textbf{+4.2} \\
+        TSMixer      & $-$18.4 & $-$103.5 & $-$5.8 & \textbf{+4.7} \\
+        TimeKAN      & $-$21.5 & $-$87.4 & $-$8.5 & \textbf{+6.9} \\
+        NHiTS        & +2.4 & $-$41.0 & +12.8 & \textbf{+13.3} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Phân bố sai số theo giờ, nghiên cứu điển hình, kiểm định thống kê}
+
+Hình~\ref{fig:diurnal} cho thấy SAPRA gần như loại bỏ sai số ban đêm và giảm MAE trong khung giờ công suất cao 10:00--14:00 từ 70.2 xuống 62.9~kW, tương ứng 10\%. Ở chiều ngược lại, SAPRA kém hơn mô hình nền tại ba giờ chuyển tiếp nhanh, gồm 07:00 và 08:00 trong pha tăng buổi sáng và 16:00 trong pha giảm buổi chiều, với chênh lệch lớn nhất là 12.6~kW tại 08:00. Đây là giới hạn trực tiếp của việc định tuyến ở cấp ngày: một quyết định dùng chung cho 24 giờ không theo kịp các giờ mà công suất thay đổi nhanh nhất, và phần dư theo giờ chỉ bù được một phần. Trên ba cửa sổ 48~giờ đại diện cho trời quang, mây biến động và nhiều mây, Hình~\ref{fig:case} cho thấy SAPRA bám sát vùng đỉnh hơn khi mô hình nền dự báo thấp. Kiểm định Diebold--Mariano~\cite{dm} một phía trên sai số tuyệt đối của LSTM tại $H=48$ cho DM$=4.20$ ($p=1.3\times10^{-5}$). Vì các thời điểm phát hành cách nhau một giờ, chuỗi chênh lệch mất mát có tự tương quan; phương sai dài hạn do đó được ước lượng bằng nhân Bartlett cắt tại $h-1$ độ trễ với $h$ là bước dẫn~\cite{neweywest}, kèm hiệu chỉnh mẫu nhỏ Harvey--Leybourne--Newbold và phân phối $t$~\cite{hln}. Xét riêng từng bước dự báo, SAPRA tốt hơn mô hình nền ở 37/48 bước tại mức $p<0.05$ (Hình~\ref{fig:dm}); sau hiệu chỉnh đa so sánh Benjamini--Hochberg~\cite{bh} ở mức $q=0.05$, 35 bước vẫn vượt ngưỡng. Mười một bước không đạt ý nghĩa gồm chín bước nằm trong mười bước đầu của tầm dự báo, cộng với hai bước 23 và 24. Nói cách khác, lợi thế của SAPRA mỏng nhất ngay sau thời điểm phát hành, đúng khoảng mà chuỗi SCADA quá khứ còn nhiều thông tin và NWP ít bổ sung thêm được.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{diurnal_profile.png}
+    \caption{Phân bố sai số theo giờ của mô hình nền và SAPRA (LSTM, $H=48$). Vùng tô nền biểu thị ban đêm.}
+    \label{fig:diurnal}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{case_study.png}
+    \caption{Nghiên cứu điển hình: hành vi SAPRA trên ba cửa sổ dự báo 48 giờ đại diện (LSTM).}
+    \label{fig:case}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{dm_test.png}
+    \caption{Kiểm định Diebold--Mariano theo từng bước (LSTM, $H=48$). Cột đậm biểu thị SAPRA tốt hơn mô hình nền với $p<0.05$.}
+    \label{fig:dm}
+\end{figure}
+
+\subsection{Độ nhạy theo độ trễ phát hành NWP}
+\label{sec:nwplag}
+
+Phân tích độ nhạy theo bước dẫn sử dụng Open-Meteo Previous-Runs tại $\Delta\in\{1,3,5,7\}$ ngày. Với mỗi thời điểm mục tiêu, NWP được lấy từ dự báo phát hành trước thời điểm đó $\Delta$ ngày. Mô hình nền và adapter LSTM được giữ nguyên khi đánh giá tại cả hai địa điểm. Quy trình này đo độ nhạy theo bước dẫn cố định tại từng thời điểm hợp lệ.
+
+Bảng~\ref{tab:nwplag} trình bày kết quả tại $H=48$ và $H=168$. Mỗi cấu hình được đánh giá trên cùng tập cửa sổ kiểm thử có đủ NWP cho cả bốn bước dẫn; dòng $\Delta=0$ sử dụng NWP hồi cứu của quy trình chính làm mốc tham chiếu.
+
+\begin{table}[t]
+\centering
+\caption{Độ nhạy của SAPRA theo bước dẫn NWP tại Trung Nam và DKASC (LSTM). $\Delta$ là số ngày giữa thời điểm phát hành NWP và thời điểm mục tiêu. Các mức cải thiện lấy Backbone+Physics làm mốc, thống nhất với các bảng kết quả chính. Mô hình nền chỉ sử dụng SCADA nên MAE nền không đổi trong mỗi cấu hình. MAE tính theo kW.}
+\label{tab:nwplag}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{ccccccc}
+\toprule
+$\Delta$ (ngày) & Raw & +Phys. & SAPRA & $\boldsymbol{\Delta}_{phys}$ & Peak $\boldsymbol{\Delta}_{phys}$ & $R^2$ \\
+ & (kW) & (kW) & (kW) & & & \\
+\midrule
+\multicolumn{7}{c}{\emph{Trung Nam, $H=48$ (1{,}369 cửa sổ)}} \\
+0 (pipeline) & 28.5 & 26.6 & 25.3 & $+5.0\%$ & $+50.3\%$ & 0.874 \\
+1 & 28.5 & 26.6 & 24.5 & $+7.7\%$ & $+28.8\%$ & 0.885 \\
+3 & 28.5 & 26.6 & 25.0 & $+6.1\%$ & $+24.1\%$ & 0.881 \\
+5 & 28.5 & 26.6 & 25.4 & $+4.5\%$ & $+22.1\%$ & 0.878 \\
+7 & 28.5 & 26.6 & 25.2 & $+5.1\%$ & $+18.5\%$ & 0.880 \\
+\midrule
+\multicolumn{7}{c}{\emph{Trung Nam, $H=168$ (1{,}249 cửa sổ)}} \\
+0 (pipeline) & 36.9 & 35.6 & 24.9 & $+30.0\%$ & $+63.5\%$ & 0.888 \\
+1 & 36.9 & 35.6 & 25.1 & $+29.5\%$ & $+59.9\%$ & 0.890 \\
+3 & 36.9 & 35.6 & 25.4 & $+28.6\%$ & $+58.9\%$ & 0.887 \\
+5 & 36.9 & 35.6 & 25.9 & $+27.3\%$ & $+59.1\%$ & 0.883 \\
+7 & 36.9 & 35.6 & 25.6 & $+28.2\%$ & $+58.2\%$ & 0.886 \\
+\midrule
+\multicolumn{7}{c}{\emph{DKASC, $H=48$ (15,907 cửa sổ)}} \\
+0 (pipeline) & 7.9 & 7.6 & 7.6 & $+0.8\%$ & $+41.2\%$ & 0.897 \\
+1 & 7.9 & 7.6 & 7.3 & $+4.4\%$ & $+36.5\%$ & 0.904 \\
+3 & 7.9 & 7.6 & 7.5 & $+2.3\%$ & $+36.5\%$ & 0.901 \\
+5 & 7.9 & 7.6 & 7.5 & $+2.0\%$ & $+31.3\%$ & 0.902 \\
+7 & 7.9 & 7.6 & 7.5 & $+1.6\%$ & $+28.2\%$ & 0.900 \\
+\midrule
+\multicolumn{7}{c}{\emph{DKASC, $H=168$ (15,427 cửa sổ)}} \\
+0 (pipeline) & 8.8 & 8.5 & 7.5 & $+12.8\%$ & $+51.6\%$ & 0.903 \\
+1 & 8.8 & 8.5 & 7.2 & $+15.8\%$ & $+49.0\%$ & 0.910 \\
+3 & 8.8 & 8.5 & 7.4 & $+13.2\%$ & $+49.1\%$ & 0.903 \\
+5 & 8.8 & 8.5 & 7.6 & $+11.5\%$ & $+41.1\%$ & 0.902 \\
+7 & 8.8 & 8.5 & 7.9 & $+7.7\%$ & $+33.3\%$ & 0.893 \\
+\end{tabular}
+\end{table}
+Hàng $\Delta=0$ dùng NWP hồi cứu của quy trình chính và đóng vai trò mốc kiểm chứng: tại Trung Nam nó tái lập đúng giá trị của Bảng~\ref{tab:tn_all} cho LSTM ($+4.99\%$ ở $H=48$ và $+29.97\%$ ở $H=168$), vì tập cửa sổ được giữ nguyên; tại DKASC nó lệch không quá $0.6$ điểm phần trăm do chỉ giữ các cửa sổ có đủ phủ NWP cho cả bốn bước dẫn.
+
+SAPRA duy trì mức cải thiện dương ở mọi bước dẫn được khảo sát. Tại Trung Nam, $\Delta_{phys}$ nằm trong khoảng $4.5$--$7.7\%$ ở $H=48$ và $27.3$--$29.5\%$ ở $H=168$ đối với $\Delta=1$--7 ngày. Tại DKASC, khoảng tương ứng là $1.6$--$4.4\%$ và $7.7$--$15.8\%$. Mức cải thiện vùng đỉnh nhạy với bước dẫn hơn hẳn mức cải thiện tổng, rõ nhất ở tầm ngắn của Trung Nam: $50.3\%$ với NWP hồi cứu nhưng chỉ còn $18.5\%$ tại $\Delta=7$ ngày. Ở $H=168$ giá trị này vẫn giữ mức $58.2$--$59.9\%$. Trên toàn bộ bảng, $R^2$ nằm trong khoảng 0.874--0.910.
+
+Các kết quả trên đặc trưng hóa độ bền vững của SAPRA đối với bước dẫn NWP trong phạm vi 1--7 ngày. Mức ổn định của Gain tổng phản ánh khả năng duy trì hiệu chỉnh trên nhiều mức chất lượng NWP, trong khi biến thiên của Gain vùng đỉnh thể hiện độ nhạy của thành phần hiệu chỉnh đỉnh đối với thông tin bức xạ tương lai.
+
+\FloatBarrier
+
+% ============================================================================
+\section{Kết luận}
+
+Bài báo đề xuất SAPRA, một tầng hiệu chỉnh sau dự báo nhận biết nguồn cho dự báo công suất điện mặt trời. SAPRA có 2{,}657 tham số khả huấn khi dự báo AC/DC và 2{,}493 tham số khi chỉ dự báo AC; đồng thời, phương pháp không yêu cầu truy cập biểu diễn ẩn của mô hình nền. So với Backbone+Physics, SAPRA giảm MAE trong 29/30 cấu hình tại Trung Nam và 28/30 cấu hình tại DKASC; từ $H=72$ trở lên, cải thiện xuất hiện trong toàn bộ 36 cấu hình của hai địa điểm. Gain gia tăng trung bình tại $H=336$ đạt $23.8\%$ ở Trung Nam và $19.3\%$ ở DKASC. SAPRA đồng thời giảm Peak MAE trong cả 60 cấu hình, cho thấy hiệu quả vùng đỉnh không chỉ bắt nguồn từ phép chiếu vật lý. Phân tích $\tau$ xác nhận mục tiêu trung vị có thể giảm MAE tổng trong một số cấu hình, trong khi $\tau=0.90$ duy trì Peak MAE thấp hơn trong cả bốn cặp khảo sát. Kết quả trên sáu mô hình thuộc bốn họ kiến trúc tại hai địa điểm cho thấy SAPRA là một phương án hiệu chỉnh gọn nhẹ, với lợi ích rõ nhất tại vùng công suất cao và các tầm dự báo dài.
+
+\textbf{Phạm vi nghiên cứu và hướng tiếp theo.} Các thí nghiệm chính sử dụng chuỗi NWP hồi cứu, còn phân tích độ nhạy sử dụng dự báo theo bước dẫn cố định tại từng thời điểm hợp lệ. Dự báo nền dùng để huấn luyện adapter được sinh tại các thời điểm nằm trong chính tập huấn luyện của mô hình nền (Trung Nam: năm 2025; DKASC: 2021--2022, là một phần của giai đoạn 2015--2022 mà mô hình nền được huấn luyện); các tập kiểm thử nằm hoàn toàn sau giai đoạn huấn luyện và kiểm chứng. Các hướng tiếp theo gồm đánh giá NWP theo một lần khởi tạo cho mỗi thời điểm phát hành, huấn luyện adapter bằng dự báo nền rolling-origin hoặc out-of-fold, đánh giá đa seed, xây dựng cổng và hệ số $\gamma$ thích nghi theo độ tin cậy, và mở rộng thực nghiệm sang nhiều vùng khí hậu cùng NWP tổ hợp.
+
+% ============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{lstm} S. Hochreiter and J. Schmidhuber, ``Long Short-Term Memory,'' \emph{Neural Computation}, vol. 9, no. 8, pp. 1735--1780, 1997.
+
+\bibitem{itransformer} Y. Liu \emph{et al.}, ``iTransformer: Inverted Transformers Are Effective for Time Series Forecasting,'' in \emph{ICLR}, 2024.
+
+\bibitem{dlinear} A. Zeng, M. Chen, L. Zhang, and Q. Xu, ``Are Transformers Effective for Time Series Forecasting?'' in \emph{AAAI}, 2023.
+
+\bibitem{tsmixer} S.-A. Chen, C.-L. Li, N. Yoder, S. O. Arik, and T. Pfister, ``TSMixer: An All-MLP Architecture for Time Series Forecasting,'' \emph{Transactions on Machine Learning Research}, 2023.
+
+\bibitem{nhits} C. Challu, K. G. Olivares, B. N. Oreshkin, F. Garza, M. Mergenthaler-Canseco, and A. Dubrawski, ``N-HiTS: Neural Hierarchical Interpolation for Time Series Forecasting,'' in \emph{AAAI}, 2023.
+
+\bibitem{kan} S. Huang, Z. Zhao, C. Li, and L. Bai, ``TimeKAN: KAN-based Frequency Decomposition Learning Architecture for Long-term Time Series Forecasting,'' in \emph{ICLR}, 2025.
+
+\bibitem{moe} R. A. Jacobs, M. I. Jordan, S. J. Nowlan, and G. E. Hinton, ``Adaptive Mixtures of Local Experts,'' \emph{Neural Computation}, vol. 3, no. 1, pp. 79--87, 1991.
+
+\bibitem{nwp_solar} R. H. Inman, H. T. Pedro, and C. F. Coimbra, ``Solar Forecasting Methods for Renewable Energy Integration,'' \emph{Progress in Energy and Combustion Science}, vol. 39, no. 6, pp. 535--576, 2013.
+
+\bibitem{pinball} I. Takeuchi, Q. V. Le, T. D. Sears, and A. J. Smola, ``Nonparametric Quantile Estimation,'' \emph{JMLR}, vol. 7, pp. 1231--1264, 2006.
+
+\bibitem{gfs} National Oceanic and Atmospheric Administration, ``Global Forecast System (GFS),'' \url{https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast}.
+
+\bibitem{openmeteo} Open-Meteo, ``Free Weather API,'' \url{https://open-meteo.com/}.
+
+\bibitem{revin} T. Kim \emph{et al.}, ``Reversible Instance Normalization for Accurate Time-Series Forecasting against Distribution Shift,'' in \emph{ICLR}, 2022.
+
+\bibitem{dkasc} Desert Knowledge Australia Solar Centre (DKASC), ``Alice Springs photovoltaic system data,'' \url{https://dkasolarcentre.com.au/}.
+
+\bibitem{patchtst} Y. Nie, N. H. Nguyen, P. Sinthong, and J. Kalagnanam, ``A Time Series is Worth 64 Words: Long-term Forecasting with Transformers,'' in \emph{ICLR}, 2023.
+
+\bibitem{solarreview} D. Yang, J. Kleissl, C. A. Gueymard, H. T. C. Pedro, and C. F. M. Coimbra, ``History and Trends in Solar Irradiance and PV Power Forecasting: A Preliminary Assessment and Review Using Text Mining,'' \emph{Solar Energy}, vol. 168, pp. 60--101, 2018.
+
+\bibitem{skyimage} Y. Sun, V. Venugopal, and A. R. Brandt, ``Short-term Solar Power Forecast with Deep Learning: Exploring Optimal Input and Output Configuration,'' \emph{Solar Energy}, vol. 188, pp. 730--741, 2019.
+
+\bibitem{pvdl} A. Mellit, A. Massi Pavan, and V. Lughi, ``Deep Learning Neural Networks for Short-term Photovoltaic Power Forecasting,'' \emph{Renewable Energy}, vol. 172, pp. 276--288, 2021.
+
+\bibitem{pvlib} W. F. Holmgren, C. W. Hansen, and M. A. Mikofski, ``pvlib python: A Python Package for Modeling Solar Energy Systems,'' \emph{Journal of Open Source Software}, vol. 3, no. 29, p. 884, 2018.
+
+\bibitem{solnet} J. Depoortere, J. Driesen, J. Suykens, and H. S. Kazmi, ``SolNet: Open-source Deep Learning Models for Photovoltaic Power Forecasting Across the Globe,'' \emph{arXiv preprint arXiv:2405.14472}, 2024.
+
+\bibitem{mos} H. R. Glahn and D. A. Lowry, ``The Use of Model Output Statistics (MOS) in Objective Weather Forecasting,'' \emph{Journal of Applied Meteorology}, vol. 11, no. 8, pp. 1203--1211, 1972.
+
+\bibitem{postproc} S. Vannitsem, J. B. Bremnes, J. Demaeyer \emph{et al.}, ``Statistical Postprocessing for Weather Forecasts: Review, Challenges, and Avenues in a Big Data World,'' \emph{Bulletin of the American Meteorological Society}, vol. 102, no. 3, pp. E681--E699, 2021.
+
+\bibitem{adapter} N. Houlsby, A. Giurgiu, S. Jastrzebski, B. Morrone, Q. de Laroussilhe, A. Gesmundo, M. Attariyan, and S. Gelly, ``Parameter-Efficient Transfer Learning for NLP,'' in \emph{ICML}, 2019.
+
+\bibitem{lora} E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, and W. Chen, ``LoRA: Low-Rank Adaptation of Large Language Models,'' in \emph{ICLR}, 2022.
+
+\bibitem{combination} J. M. Bates and C. W. J. Granger, ``The Combination of Forecasts,'' \emph{Operational Research Quarterly}, vol. 20, no. 4, pp. 451--468, 1969.
+
+\bibitem{qreg} R. Koenker and G. Bassett, ``Regression Quantiles,'' \emph{Econometrica}, vol. 46, no. 1, pp. 33--50, 1978.
+
+\bibitem{gefcom} T. Hong, P. Pinson, S. Fan, H. Zareipour, A. Troccoli, and R. J. Hyndman, ``Probabilistic Energy Forecasting: Global Energy Forecasting Competition 2014 and Beyond,'' \emph{International Journal of Forecasting}, vol. 32, no. 3, pp. 896--913, 2016.
+
+\bibitem{piml} G. E. Karniadakis, I. G. Kevrekidis, L. Lu, P. Perdikaris, S. Wang, and L. Yang, ``Physics-informed Machine Learning,'' \emph{Nature Reviews Physics}, vol. 3, no. 6, pp. 422--440, 2021.
+
+\bibitem{adamw} I. Loshchilov and F. Hutter, ``Decoupled Weight Decay Regularization,'' in \emph{ICLR}, 2019.
+
+\bibitem{dm} F. X. Diebold and R. S. Mariano, ``Comparing Predictive Accuracy,'' \emph{Journal of Business \& Economic Statistics}, vol. 13, no. 3, pp. 253--263, 1995.
+
+\bibitem{hln} D. Harvey, S. Leybourne, and P. Newbold, ``Testing the Equality of Prediction Mean Squared Errors,'' \emph{International Journal of Forecasting}, vol. 13, no. 2, pp. 281--291, 1997.
+
+\bibitem{neweywest} W. K. Newey and K. D. West, ``A Simple, Positive Semi-Definite, Heteroskedasticity and Autocorrelation Consistent Covariance Matrix,'' \emph{Econometrica}, vol. 55, no. 3, pp. 703--708, 1987.
+
+\bibitem{bh} Y. Benjamini and Y. Hochberg, ``Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing,'' \emph{Journal of the Royal Statistical Society: Series B}, vol. 57, no. 1, pp. 289--300, 1995.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,149 @@
+\chapter{Dữ liệu và tiền xử lý}
+
+\section{Nguồn dữ liệu thô}
+
+\subsection{Hệ thống SCADA và đặc điểm dữ liệu thô}
+
+Dữ liệu được thu thập từ hệ thống SCADA (Supervisory Control and Data Acquisition, hệ thống giám sát và thu thập dữ liệu) của một nhà máy điện mặt trời công nghiệp tại Việt Nam \citep{antonanzas2016review}. Bộ dữ liệu gồm 24 block (cụm) với tổng cộng 102 inverter (bộ chuyển đổi DC sang AC), công suất đỉnh danh định khoảng 458 kW. Hệ thống SCADA ghi nhận dữ liệu với tần suất 1 phút và xuất ra hai báo cáo riêng biệt. Báo cáo khí tượng (\textit{weather report}) gồm 626.150 dòng và 53 cột, chứa dữ liệu từ 12 trạm đo khí tượng cục bộ với các biến chính là bức xạ mặt trời tính theo W/m\textsuperscript{2}, nhiệt độ không khí, nhiệt độ bề mặt module quang điện (PV module), độ ẩm tương đối và tốc độ gió. Báo cáo công suất (\textit{power report}) gồm 615.928 dòng và 206 cột, chứa công suất AC và DC từ từng inverter; mỗi inverter có hai kênh (một AC, một DC), tạo thành tổng cộng 204 kênh công suất kèm cột thời gian. Toàn bộ dữ liệu trải dài khoảng 424 ngày, từ 01/01/2025 đến 28/02/2026, đủ độ dài để bao phủ trọn vẹn các biến đổi theo mùa và phục vụ chia tập huấn luyện theo thời gian.
+
+Bảng~\ref{tab:weather-sample} và Bảng~\ref{tab:power-sample} minh họa cấu trúc của hai báo cáo gốc qua một vài dòng đầu tiên. Có thể thấy báo cáo khí tượng tổ chức các biến môi trường theo cột với giá trị cảm biến đo được, còn báo cáo công suất tổ chức các kênh inverter theo cột với cặp $(AC, DC)$ cho từng vị trí; cả hai cùng dùng cột thời gian dạng \texttt{Date Time} làm khóa để ghép nối.
+
+\begin{table}[H]
+\centering
+\caption{Minh họa một số cột của báo cáo khí tượng (đã rút gọn).}
+\label{tab:weather-sample}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+\textbf{Date Time} & \textbf{Radiation} & \textbf{Humidity} & \textbf{Temp} & \textbf{Wind} & \textbf{Module Temp} \\
+ & (W/m\textsuperscript{2}) & (\%) & (\textdegree C) & (m/s) & (\textdegree C) \\
+\hline
+01/01/2025 00:00 & -2.73 & 65.72 & 18.55 & 1.20 & 23.25 \\
+01/01/2025 00:01 & -2.73 & 65.72 & 18.55 & 1.32 & 23.25 \\
+01/01/2025 00:02 & -2.73 & 65.85 & 18.54 & 1.28 & 23.24 \\
+$\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Minh họa một số cột của báo cáo công suất (đã rút gọn xuống vài inverter).}
+\label{tab:power-sample}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|r|r|r|r|c|r|}
+\hline
+\textbf{Date Time} & \textbf{B1 INV1 AC} & \textbf{B1 INV1 DC} & \textbf{B1 INV2 AC} & \textbf{B1 INV2 DC} & $\cdots$ & \textbf{B24 INV5 DC} \\
+ & (W) & (W) & (W) & (W) & & (W) \\
+\hline
+01/01/2025 12:00 & 4218.5 & 4302.1 & 4187.3 & 4274.6 & $\cdots$ & 4109.7 \\
+01/01/2025 12:01 & 4225.0 & 4310.0 & 4192.8 & 4280.4 & $\cdots$ & 4115.2 \\
+01/01/2025 12:02 & 4231.7 & 4317.9 & 4198.4 & 4286.1 & $\cdots$ & 4120.8 \\
+$\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+Dữ liệu thô có một số đặc điểm cần xử lý trước khi đưa vào mô hình. Thứ nhất, khối lượng rất lớn: tệp thu được sau khi ghép hai báo cáo có dung lượng khoảng 1 GB, buộc quá trình đọc phải thực hiện theo từng chunk để tránh tràn bộ nhớ. Thứ hai, tần suất lấy mẫu 1 phút cao hơn nhiều so với nhu cầu dự báo theo giờ và chứa nhiều nhiễu ngắn hạn không có giá trị thông tin cho horizon dài. Thứ ba, dữ liệu chứa các sai lệch cảm biến điển hình: cảm biến độ ẩm thỉnh thoảng ghi giá trị vượt 200\% do nhân đôi đơn vị, còn cảm biến nhiệt độ module có giá trị mã lỗi (\textit{sentinel value}) bằng 325.14 cần được loại bỏ và nội suy lại. Cuối cùng, công suất của 102 inverter phân tán trên nhiều cột cần được tổng hợp thành một cặp công suất AC, DC duy nhất đại diện cho toàn nhà máy. Bốn đặc điểm này định hình toàn bộ pipeline tiền xử lý được trình bày ở các phần tiếp theo.
+
+\section{Quy trình tiền xử lý và bộ dữ liệu chính}
+
+Quy trình tiền xử lý được triển khai trong module \texttt{build\_main\_dataset.py}, gồm năm bước chính: đọc tệp dữ liệu thô đã ghép từ hai báo cáo, tổng hợp các kênh inverter, tái lấy mẫu (resample) theo giờ, làm sạch sai lệch cảm biến, và bổ sung các đặc trưng thời gian tuần hoàn. Toàn bộ pipeline được thiết kế để xử lý được khối dữ liệu lớn trên máy phổ thông và đảm bảo đầu ra có thể đưa thẳng vào mô hình sau khi loại các cột metadata.
+
+Do file dữ liệu thô có dung lượng vào khoảng 1 GB, quá trình đọc được thực hiện theo từng \textit{chunk} (đoạn) cỡ 100.000 dòng để tránh tràn bộ nhớ. Trong mỗi chunk, 102 kênh AC và 102 kênh DC được cộng dồn lại thành tổng công suất nhà máy:
+\begin{equation}
+    P_{AC}(t) = \sum_{i=1}^{102} P_{AC,i}(t), \quad P_{DC}(t) = \sum_{i=1}^{102} P_{DC,i}(t),
+\end{equation}
+trong khi các biến khí tượng (bức xạ, nhiệt độ, độ ẩm, tốc độ gió) được giữ nguyên từ các trạm đo tương ứng. Sau bước tổng hợp này, mỗi mốc thời gian chỉ còn một cặp $(P_{AC}, P_{DC})$ duy nhất đại diện cho toàn bộ nhà máy thay vì 204 cột inverter rải rác như trong báo cáo gốc.
+
+Tiếp theo, dữ liệu 1 phút được tái lấy mẫu sang tần suất 1 giờ. Với các nhóm công suất và bức xạ, bốn thống kê được tính cho mỗi giờ: giá trị trung bình (mean), giá trị cực đại (max), giá trị cực tiểu (min) và độ lệch chuẩn (std) của các quan sát trong 60 phút. Các biến khí tượng còn lại được giữ ở giá trị trung bình theo giờ. Việc giữ thêm thống kê biến động nội giờ cho công suất và bức xạ giúp mô hình nhận biết giờ trời quang ổn định (std thấp) và giờ nhiều mây (std cao). Bước này đồng thời giảm khối lượng dữ liệu xuống khoảng 60 lần, đưa tần suất về đúng mức cần thiết cho các horizon dự báo theo giờ.
+
+Sau khi tái lấy mẫu, dữ liệu được làm sạch theo hai loại lỗi cảm biến đã đề cập: các giá trị độ ẩm vượt 200\% được chia cho 100 rồi giới hạn trong khoảng $[0,100]$, còn các giá trị 325.14 ở cảm biến nhiệt độ module, vốn là mã lỗi (\textit{sentinel value}), được thay bằng NaN trước khi lấy trung bình và nội suy tuyến tính theo thời gian. Cách xử lý này giữ tính liên tục của chuỗi giờ, đồng thời bước đọc dữ liệu ở pha huấn luyện vẫn loại các giá trị không hữu hạn nếu còn sót. Cuối cùng, để mô hình nhận biết quy luật chu kỳ ngày đêm và mùa vụ mà không gặp gián đoạn tại biên (chẳng hạn từ giờ 23 sang giờ 0), thời gian được mã hóa dưới dạng cặp sin/cos:
+\begin{equation}
+    hour\_sin = \sin\!\left(\frac{2\pi \cdot h}{24}\right), \quad
+    hour\_cos = \cos\!\left(\frac{2\pi \cdot h}{24}\right),
+\end{equation}
+\begin{equation}
+    month\_sin = \sin\!\left(\frac{2\pi \cdot m}{12}\right), \quad
+    month\_cos = \cos\!\left(\frac{2\pi \cdot m}{12}\right),
+\end{equation}
+với $h \in [0, 23]$ là giờ và $m \in [1, 12]$ là tháng. Cách mã hóa này đảm bảo tính liên tục tuần hoàn (giờ 23 và giờ 0 nằm liền kề trên đường tròn đơn vị) và cho phép mô hình suy ra giờ tương lai từ giờ hiện tại bằng phép quay vector — một lợi thế quan trọng cho các module phụ thuộc thời gian sau này \citep{lim2021time}.
+
+Hình~\ref{fig:ac-1month} và Hình~\ref{fig:temp-12months} minh họa hai khía cạnh của bộ dữ liệu sau tiền xử lý. Đường công suất AC theo giờ trong một tháng cho thấy rõ chu kỳ ngày đêm: công suất gần bằng không vào ban đêm, tăng nhanh vào sáng sớm, đạt đỉnh quanh giữa trưa và giảm về 0 vào chiều tối, với biến động đỉnh giữa các ngày tùy thuộc vào điều kiện mây. Đường nhiệt độ trung bình theo giờ trong 12 tháng phản ánh tính mùa vụ của khí tượng: nhiệt độ thấp hơn vào các tháng đầu và cuối năm, cao hơn vào giữa năm, đồng thời vẫn dao động mạnh trong từng ngày. Hai đặc tính này — chu kỳ ngày đêm và biến đổi theo mùa — chính là lý do bộ dữ liệu cần các đặc trưng thời gian tuần hoàn $(\sin, \cos)$ ở cả hai thang đo giờ và tháng.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/sum_ac_mean_actual_1month_clean.png}
+    \caption{Công suất AC trung bình theo giờ trong một tháng sau tiền xử lý. Chu kỳ ngày đêm xuất hiện rõ với công suất gần 0 vào ban đêm và đỉnh tập trung quanh giữa trưa.}
+    \label{fig:ac-1month}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/global_temperature_mean_actual_12months.png}
+    \caption{Nhiệt độ trung bình theo giờ trong 12 tháng. Tính mùa vụ thể hiện qua biên độ thay đổi giữa các tháng, lồng lên trên biến động hàng ngày.}
+    \label{fig:temp-12months}
+\end{figure}
+
+Bộ dữ liệu chính (\texttt{main\_dataset.csv}) thu được sau toàn bộ pipeline gồm 10.176 mẫu giờ. File CSV lưu 29 biến mô hình, cùng cột \texttt{timestamp} làm chỉ mục thời gian và cột \texttt{is\_synthetic} để đánh dấu các giờ không có quan sát 1 phút gốc. Khi huấn luyện, hai cột metadata này được loại khỏi ma trận đầu vào. Bảng~\ref{tab:features} liệt kê 29 biến mô hình theo nhóm chức năng. Hai biến mục tiêu là \texttt{sum AC\_mean} (cột 11) và \texttt{sum DC\_mean} (cột 15), đại diện cho tổng công suất AC và DC trung bình theo giờ của toàn nhà máy; công suất đỉnh quan sát được trong tập huấn luyện là $P_{peak} = 458{,}103$ W.
+
+\begin{table}[H]
+\centering
+\caption{Cấu trúc 29 biến trong bộ dữ liệu chính.}
+\label{tab:features}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|l|c|l|}
+\hline
+\textbf{Chỉ số} & \textbf{Tên biến} & \textbf{Đơn vị} & \textbf{Vai trò} \\
+\hline
+0--3 & RADIATION (W/m2) mean/max/min/std & W/m\textsuperscript{2} & Bức xạ pyranometer \\
+4--7 & Global Radiation mean/max/min/std & W/m\textsuperscript{2} & Bức xạ SCADA \\
+8 & Global Humidity mean & \% & Độ ẩm \\
+9 & Global Temperature mean & \textdegree C & Nhiệt độ không khí \\
+10 & Global Wind Speed mean & m/s & Tốc độ gió \\
+\hline
+\textbf{11} & \textbf{sum AC mean} & \textbf{W} & \textbf{Mục tiêu 1} \\
+12--14 & sum AC max/min/std & W & Thống kê AC \\
+\textbf{15} & \textbf{sum DC mean} & \textbf{W} & \textbf{Mục tiêu 2} \\
+16--18 & sum DC max/min/std & W & Thống kê DC \\
+\hline
+19 & Plant Module Temp mean & \textdegree C$\times$10 & Nhiệt độ module \\
+20 & Plant Air Temp mean & \textdegree C$\times$10 & Nhiệt độ tại inverter \\
+21--24 & Plant INV Radiation mean/max/min/std & W/m\textsuperscript{2} & Bức xạ tại inverter \\
+\hline
+25--26 & hour\_sin, hour\_cos & $[-1, 1]$ & Giờ tuần hoàn \\
+27--28 & month\_sin, month\_cos & $[-1, 1]$ & Tháng tuần hoàn \\
+\hline
+\end{tabular}
+\end{table}
+
+Phân phối dữ liệu điện mặt trời mang một số đặc điểm rất đặc thù mà mô hình cần nhận biết. Khoảng một nửa số mẫu có công suất bằng 0 hoặc gần 0, tương ứng với khoảng thời gian ban đêm từ khoảng 18h30 đến 5h30, khi không có bức xạ mặt trời để hệ quang điện sinh điện. Phần còn lại — các mẫu ban ngày — có phân phối lệch phải với đỉnh tập trung ở vùng công suất trung bình tới cao, do điều kiện trời quang hoặc một phần mây vẫn cho phép phát công suất ở mức ổn định. Bức xạ được đo bởi ba nguồn độc lập (pyranometer, SCADA global, các cảm biến mức inverter), giúp tín hiệu bức xạ bớt phụ thuộc vào một cảm biến đơn lẻ. Cuối cùng, độ lệch chuẩn nội giờ thường cao vào những ngày nhiều mây và thấp vào những ngày trời quang, nên việc giữ thống kê \texttt{std} bên cạnh \texttt{mean} cung cấp cho mô hình một tín hiệu tự nhiên để phân biệt hai chế độ vận hành này.
+
+\section{Thiết kế tập dữ liệu huấn luyện}
+
+Bộ dữ liệu huấn luyện được tổ chức dưới dạng cửa sổ trượt (sliding window) trên trục thời gian. Mỗi mẫu chính gồm cửa sổ lookback $\mathbf{X} \in \mathbb{R}^{L \times 29}$ chứa toàn bộ 29 biến đầu vào trong $L$ bước thời gian quá khứ, và chuỗi mục tiêu $\mathbf{Y} \in \mathbb{R}^{H \times 2}$ chứa hai biến công suất AC mean và DC mean trong $H$ bước thời gian tương lai. Trình tải dữ liệu cũng trả thêm cửa sổ tương lai $\mathbf{F} \in \mathbb{R}^{H \times 29}$ để phục vụ kiểm tra offline, nhưng trong các thí nghiệm của báo cáo, $\mathbf{F}$ không được truyền vào backbone, adapter hoặc các hàm mất mát. Các đặc trưng vật lý của adapter được trích từ $\mathbf{X}$, còn giờ tương lai được suy ra từ đặc trưng giờ ở bước cuối của lookback. Cửa sổ trượt với bước nhảy 1 giờ tạo ra tổng số mẫu bằng $N_{total} - L - H + 1$, với $N_{total} = 10.176$ là số mẫu giờ trong bộ dữ liệu chính.
+
+Dữ liệu được chia theo thời gian bằng tùy chọn \texttt{split-by-year}. Toàn bộ các cửa sổ có nhãn dự báo nằm trong năm 2025 được dùng cho train và validation, theo tỷ lệ 90\%--10\% trên trục thời gian. Phần dữ liệu năm 2026 được giữ làm tập test, nhằm đánh giá mô hình trên giai đoạn tương lai chưa từng xuất hiện trong huấn luyện. Với các horizon dài, cửa sổ test vẫn được phép dùng phần lookback cuối năm 2025 làm ngữ cảnh đầu vào, nhưng toàn bộ nhãn đánh giá thuộc giai đoạn sau ranh giới năm. Cách chia này phản ánh sát hơn tình huống triển khai thực tế so với chia ngẫu nhiên, đồng thời tránh rò rỉ dữ liệu từ tương lai vào quá trình huấn luyện.
+
+Từ tập huấn luyện, công suất đỉnh quan sát được $P_{peak}$ được tính để chuẩn hóa hàm mất mát và chỉ số nMAE. Bảng~\ref{tab:split-sizes} tóm tắt số lượng cửa sổ thu được cho từng cấu hình lookback--horizon trong phần thực nghiệm.
+
+\begin{table}[H]
+\centering
+\caption{Số lượng cửa sổ theo cấu hình khi chia dữ liệu bằng \texttt{split-by-year}.}
+\label{tab:split-sizes}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\textbf{Horizon} & \textbf{Lookback} & \textbf{Tổng} & \textbf{Train} & \textbf{Val} & \textbf{Test} \\
+\hline
+24 & 24 & 10.129 & 7.841 & 872 & 1.393 \\
+168 & 336 & 9.673 & 7.431 & 826 & 1.249 \\
+336 & 336 & 9.505 & 7.280 & 809 & 1.081 \\
+720 & 336 & 9.121 & 6.934 & 771 & 697 \\
+\hline
+\end{tabular}
+\end{table}
+
+Một lưu ý cuối cùng liên quan đến cách adapter sử dụng dữ liệu: trong số 29 biến đầu vào, có 12 cột bức xạ thu thập từ ba nguồn cảm biến độc lập, ứng với các chỉ số cột $\{0, 1, 2, 3, 4, 5, 6, 7, 21, 22, 23, 24\}$. Adapter sử dụng riêng 12 cột này để tính các chỉ số vật lý như mức sáng gần nhất, độ biến động mây và xu hướng bức xạ, sau đó đưa các chỉ số này vào router và physics prior. Việc dùng nhiều nguồn bức xạ giúp tín hiệu vào adapter ổn định hơn khi một cảm biến đơn lẻ bị nhiễu hoặc bị che mây cục bộ.

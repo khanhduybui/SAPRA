@@ -1,0 +1,565 @@
+\documentclass[t, aspectratio=169]{beamer}
+\usepackage{fontspec}
+\usepackage[vietnamese]{babel}
+\setmainfont{Times New Roman}
+\setsansfont{Times New Roman}
+\setmonofont{Consolas}
+\usepackage{amsthm,amsmath,amssymb,multirow,booktabs,float}
+\usepackage[blue, 169]{beamerthemeHUST}
+
+\def\slideContentLeftMargin{0.5cm}
+\def\slideContentRightMargin{1cm}
+\def\hustHeaderHeight{1cm}
+\def\slideContentBotMargin{3.5cm}
+
+\renewcommand{\titlePageTitleX}{-0.5cm}
+\renewcommand{\titlePageTitleY}{-0.5cm}
+\renewcommand{\hustTitleAlign}{\alignLeft}
+\renewcommand{\hustSubtitleAlign}{\alignLeft}
+\renewcommand{\hustAuthorAlign}{\alignLeft}
+\renewcommand{\hustInstAlign}{\alignLeft}
+
+\definecolor{sapraBlue}{HTML}{005a8c}
+\definecolor{sapraRed}{HTML}{ce1628}
+\definecolor{sapraGreen}{HTML}{2e7d32}
+\definecolor{sapraOrange}{HTML}{e65100}
+
+\title{SAPRA: Source-Aware Physics-Guided\\Residual Adaptation for Solar Power Forecasting}
+\author{\texorpdfstring{Bùi Khánh Duy - 20227104}{Bùi Khánh Duy}}
+\institute{Toán Tin -- Đại học Bách Khoa Hà Nội}
+
+\begin{document}
+
+\hustintropage{}
+{
+\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-blue-169-title.png}}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]
+\node[anchor=center, xshift=-0.5cm, yshift=-0.5cm, text width=0.85\paperwidth] at (current page.center) {
+    {\alignLeft \LARGE \bfseries \color{hustprimary} \MakeUppercase{\inserttitle} \par}
+    \vspace{0.3cm}
+    {\alignLeft {\color{hustprimary} \large \textbf{Người thực hiện:}} \\[5pt] {\color{black} \insertauthor} \par}
+    {\alignLeft {\small \color{hustprimary} \bfseries \insertinstitute} \par}
+};
+\end{tikzpicture}
+\end{frame}
+}
+
+\begin{frame}{Contents}
+    \tableofcontents[hideallsubsections]
+\end{frame}
+
+\resetPageCount \showPageNumber
+
+% ================================================================
+{
+\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-blue-169-section.png}}
+\begin{frame}[plain]
+\vfill
+\centering \Huge \textcolor{white}{\textbf{MOTIVATION \& APPROACH}}
+\vfill
+\end{frame}
+}
+\useStyleHustFull \useThinBar
+\section{Motivation \& Approach}
+
+\begin{frame}{Three Systemic Errors of SCADA-Only Backbones}
+
+{\color{sapraBlue}\textbf{Problem:}} Backbones trained on historical SCADA produce \textbf{structured} errors that data-driven learning alone cannot eliminate.
+
+\vspace{0.5em}
+
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+\begin{block}{1. Positive Power at Night}
+ Backbones predict $\sim$3,200\,W when physics demands \textbf{0\,W}.\\
+ Loss functions cannot push small errors to zero against large daytime errors.
+\end{block}
+\end{column}
+
+\begin{column}{0.50\textwidth}
+\begin{block}{2. Systematic Peak Underestimation}
+ Blinded to future weather, the model cannot tell clear-sky from cloudy days. It predicts a \textbf{safe middle value} $\rightarrow$ always below the true clear-sky peak.
+\end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.3em}
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+\begin{block}{3. Blind to Future Weather}
+ Only sees the past (24--72h). A cloud arriving in 2h leaves \textbf{no trace} in SCADA. Extrapolating from history $\rightarrow$ phase lag.
+\end{block}
+\end{column}
+
+\begin{column}{0.50\textwidth}
+\begin{block}{4. Why NOT Embed NWP Directly?}
+ \begin{itemize}
+  \item GFS grid 27$\times$27\,km, plant: a few km$^2$
+  \item W/m$^2$ vs.\ W: different physical quantities, plant-specific mapping must be learned
+  \item Each backbone needs custom fusion, no code reuse across architectures
+ \end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+\begin{frame}{SAPRA: Post-Hoc Correction Adapter}
+
+{\color{sapraRed}\textbf{Core idea:}} A lightweight correction layer that operates \textbf{outside} the backbone, receiving its output and NWP and producing a corrected forecast, without ever touching internal parameters.
+
+\vspace{0.6em}
+
+\begin{columns}[T]
+\begin{column}{0.45\textwidth}
+\begin{block}{Traditional Approach}
+ \begin{itemize}
+  \item NWP $\rightarrow$ backbone input
+  \item Must redesign architecture
+  \item Must retrain entire model
+  \item Hard to compare across backbones
+ \end{itemize}
+\end{block}
+\end{column}
+
+ \begin{column}{0.55\textwidth}
+ \begin{block}{SAPRA (Ours)}
+  \footnotesize
+  \begin{itemize}
+   \item Backbone \textbf{frozen}, NWP calibrator separate
+   \item \textbf{$\sim$2,900} params ($\times$84 lighter)
+   \item \textbf{Keep path} (0 params): prevents regression
+   \item \textbf{Correct path}: NWP-guided, activates on demand
+   \item Works with \textbf{any} backbone (verified on 6)
+  \end{itemize}
+ \end{block}
+ \end{column}
+\end{columns}
+
+\vspace{0.3em}
+
+\begin{columns}[T]
+\begin{column}{0.33\textwidth}
+\begin{block}{\centering 1. Source-Aware}
+ \footnotesize Gate $g_d$ + trust $\boldsymbol{\lambda}_d$: \textbf{when} \& \textbf{how much} to correct.
+\end{block}
+\end{column}
+\begin{column}{0.33\textwidth}
+\begin{block}{\centering 2. Backbone-Agnostic}
+ \footnotesize Only needs $\mathbf{Y}_{base}$. Verified on 6 architectures.
+\end{block}
+\end{column}
+\begin{column}{0.33\textwidth}
+\begin{block}{\centering 3. Physics-Guided}
+ \footnotesize Night $\equiv 0$, power $\ge 0$. Peak-weighted pinball ($\tau{=}0.90$).
+\end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.2em}
+\begin{alertblock}{Takeaway}
+ SAPRA \textbf{augments} rather than replaces: the backbone does what it does best (learning plant-specific dynamics), while the adapter injects future-weather awareness through a principled gating mechanism.
+\end{alertblock}
+
+\end{frame}
+
+% ================================================================
+{
+\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-blue-169-section.png}}
+\begin{frame}[plain]
+\vfill
+\centering \Huge \textcolor{white}{\textbf{DATA \& PREPROCESSING}}
+\vfill
+\end{frame}
+}
+\useStyleLogoOnly \useThinBar
+\section{Data \& Preprocessing}
+
+\begin{frame}{Data: Dual-Window SCADA + NWP}
+
+{\color{sapraBlue}\textbf{Setup:}} Trung Nam plant, Ninh Thuận (11.64$^\circ$N, 108.94$^\circ$E). $P_0 = 458$\,kWp, 102 inverters.
+
+\vspace{0.1em}
+
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{block}{SCADA Stream (Past)}
+ \begin{itemize}
+  \item 1-min $\rightarrow$ hourly, \textbf{29 features}: irradiance (12), power (8), meteorology (5), temporal (4)
+  \item $\sim$10K samples, Jan 2025--Feb 2026
+  \item $\mathbf{X}^s_{t-L+1:t} \in \mathbb{R}^{L \times 29}$, $L=24$ ($H\!\leq\!24$) or $L=72$
+ \end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.52\textwidth}
+\begin{block}{NWP Stream (Future)}
+ \begin{itemize}
+  \item GFS via Open-Meteo, \textbf{13 vars}: GHI, DNI, cloud (4 layers), $T_{2m}$, RH, wind, rain
+  \item $\mathbf{X}^w_{t+1:t+H} \in \mathbb{R}^{H \times 13}$, 1h resolution
+ \end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+
+\vspace{-0.1em}
+
+\begin{block}{Data Partitioning}
+ \textbf{Train:} 2025 (90/10 chronological) \quad$\bullet$\quad \textbf{Test:} Jan--Feb 2026 \quad$\bullet$\quad No shuffle \quad$\bullet$\quad Outage days kept
+\end{block}
+
+\vspace{-0.2em}
+\begin{alertblock}{Takeaway}
+ Dual-window design: NWP = \textbf{genuine future information} at forecast time, not historical proxy.
+\end{alertblock}
+
+\end{frame}
+
+% ================================================================
+{
+\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-blue-169-section.png}}
+\begin{frame}[plain]
+\vfill
+\centering \Huge \textcolor{white}{\textbf{SAPRA METHOD}}
+\vfill
+\end{frame}
+}
+\useStyleHustFull \useThinBar
+\section{SAPRA Method}
+
+\begin{frame}{SAPRA Architecture Overview}
+
+{\color{sapraRed}\textbf{Design:}} Two sources, three blocks. All decisions at \textbf{daily} timescale ($D = H/24$).
+
+\vspace{0.3em}
+
+\begin{columns}[T]
+\begin{column}{0.40\textwidth}
+\begin{block}{Feature Extraction}
+ \footnotesize
+ \begin{itemize}
+  \item $\mathbf{z}_d \in \mathbb{R}^{22}$ (daily): NWP summary (6) + Disagreement (3) + SCADA regime (8) + Temporal (5)
+  \item $\mathbf{m}_h \in \mathbb{R}^8$ (hourly): GHI, cloud, $\Delta$GHI, sin/cos, source gap, daylight
+  \item $\mathbf{h}_d = \text{MLP}_{22\to 64}(\mathbf{z}_d)$, SiLU + Dropout
+ \end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.60\textwidth}
+\begin{block}{Decision $\rightarrow$ Expert Mixing $\rightarrow$ Physics}
+ \footnotesize
+ \begin{enumerate}
+  \item Three daily heads from $\mathbf{h}_d$: gate $g_d$ (correct or not?), trust $\boldsymbol{\lambda}_d$ (believe backbone or NWP?), amplitude $\mathbf{A}_d$ (how strong?)
+  \item \textbf{Keep} (0 params): $\mathbf{E}_{keep} = \mathbf{y}_{base}$ \quad$\bullet$\quad \textbf{Correct}: $\mathbf{E}_{corr} = \boldsymbol{\lambda}_d\mathbf{y}_{base} + (1{-}\boldsymbol{\lambda}_d)\mathbf{y}_{nwp} + \boldsymbol{\delta}_h$
+  \item \textbf{Selective}: $\tilde{\mathbf{y}} = \mathbf{y}_{base} + g_d(\mathbf{E}_{corr} - \mathbf{y}_{base})$ \quad$\bullet$\quad \textbf{Physics}: $\hat{\mathbf{y}} = (1{-}m_{night}) \cdot \mathrm{ReLU}(\tilde{\mathbf{y}})$
+ \end{enumerate}
+\end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.3em}
+\begin{alertblock}{Takeaway}
+ One routing decision \textbf{per day} + small hourly residual $\boldsymbol{\delta}_h$ = slow regime changes + fast intra-day fluctuations, both captured.
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}{Physical Projection \& Operational Loss}
+
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{block}{Physical Projection (Hard Constraints)}
+ \[
+ \boxed{\hat{\mathbf{y}}_h = (1 - m_{night}) \cdot \mathrm{ReLU}(\tilde{\mathbf{y}}_h)}
+ \]
+ \begin{itemize}
+  \item $m_{night} = 1$ at $[18,6)$, $0$ otherwise
+  \item $\mathrm{ReLU}$ enforces power $\ge 0$
+  \item \textbf{Not learned} --- hard-coded physics
+  \item Result: Night MAE $\approx 135$--$179$\,W across all 30 configs
+ \end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.52\textwidth}
+\begin{block}{Operational Loss}
+ \[
+ \boxed{\mathcal{L} = \mathcal{L}_{forecast} + 0.25\mathcal{L}_{L1} + 0.05\mathcal{L}_{night} + 0.01\mathcal{L}_{keep}}
+ \]
+ \begin{itemize}
+  \item $\mathcal{L}_{forecast}$: peak-weighted pinball ($\tau{=}0.90$)
+  \begin{itemize}
+   \item Underestimation penalized $9\times$ over overestimation
+   \item Hours $>70\%\,P_{peak}$ get $5\times$ weight
+  \end{itemize}
+  \item $\mathcal{L}_{keep} = \text{mean}(g_d)$: encourages backbone respect
+ \end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.3em}
+\begin{alertblock}{Takeaway}
+ Physical constraints eliminate night error universally. Peak-weighted loss directs optimization to the most operationally valuable hours.
+\end{alertblock}
+
+\end{frame}
+
+% ================================================================
+{
+\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-blue-169-section.png}}
+\begin{frame}[plain]
+\vfill
+\centering \Huge \textcolor{white}{\textbf{EXPERIMENTAL RESULTS}}
+\vfill
+\end{frame}
+}
+\useStyleLogoOnly \useThinBar
+\section{Experimental Results}
+
+\begin{frame}{Experimental Setup}
+
+\footnotesize
+\begin{table}
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{lll}
+\toprule
+\textbf{Backbones} & \textbf{Horizons} & \textbf{Training} \\
+\midrule
+iTransformer   & 24h  (1 day)    & \textbf{Phase 1:} Backbone 25 epochs \\
+LSTM           & 48h  (2 days)   & \quad AdamW, ReduceLROnPlateau, L1 loss \\
+DLinear        & 72h  (3 days)   & \textbf{Phase 2:} SAPRA 50 epochs \\
+TSMixer        & 168h (7 days)   & \quad AdamW, CosineAnnealing, ES=12 \\
+TimeKAN        & \textbf{336h (14d)} & \quad Backbone \textbf{frozen}, seed=42 \\
+NHiTS          &                  & \quad $\sim$2,900 adapter params \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.2em}
+\begin{block}{Evaluation Metrics}
+ \centering
+ MAE / Peak MAE (top-10\%) \quad$\bullet$\quad Gain\% vs.\ backbone \quad$\bullet$\quad R$^2$ \quad$\bullet$\quad Night MAE ($[18,6)$)
+\end{block}
+
+\end{frame}
+
+\begin{frame}{Main Results: Horizon Summary (6 Backbones Averaged)}
+
+\centering
+\small
+\begin{table}
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Horizon} & \textbf{Base} & \textbf{SAPRA} & \textbf{MAE Gain} & \textbf{Peak Gain} & \textbf{R$^2$} & \textbf{Night} \\
+\midrule
+24h  (1d)   & 26.6 kW & 23.8 kW & \textbf{+10.6\%} & +46.4\% & 0.889 & 135 W \\
+48h  (2d)   & 35.7 kW & 25.2 kW & \textbf{+29.1\%} & +56.0\% & 0.908 & 142 W \\
+72h  (3d)   & 36.7 kW & 22.4 kW & \textbf{+38.9\%} & +70.2\% & 0.925 & 179 W \\
+168h (7d)   & 40.7 kW & 20.3 kW & \textbf{+50.1\%} & +71.6\% & 0.940 & 142 W \\
+336h (14d)  & 41.2 kW & 16.4 kW & \textbf{\color{sapraRed}+60.2\%} & +74.7\% & 0.961 & 142 W \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{-0.1em}
+{\color{sapraRed}\textbf{Observations:}}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{0.15em}
+  \item MAE gain \textbf{monotonically} +10.6\% $\rightarrow$ +60.2\%, as NWP value grows with horizon
+  \item SAPRA MAE \textbf{decreases} 23.8 $\rightarrow$ 16.4\,kW at longer horizons, since calibrator exploits NWP better
+  \item At H=336: SAPRA \textbf{15.1--17.4\,kW} (narrow) vs.\ backbone 33.4--50.9\,kW (wide), i.e.\ normalized output
+  \item Peak gain 46--75\% $\gg$ MAE gain 11--60\%, since peak-weighted loss targets high-value hours
+  \item Night MAE 135--179\,W (all 30 configs) from hard constraint \quad$\bullet$\quad Gate: 0.74 $\rightarrow$ 0.91
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Ablation Study: What Drives SAPRA's Performance? (LSTM, H=48)}
+
+\centering
+\scriptsize
+\begin{table}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Variant} & \textbf{MAE (W)} & \textbf{Gain\%} & \textbf{Peak (W)} & \textbf{Peak\%} \\
+\midrule
+Backbone only          & 33,350 & ---       & 59,648 & --- \\
+\midrule
+\textbf{Full SAPRA}    & \textbf{22,231} & \textbf{+33.3} & \textbf{16,814} & \textbf{+65.3} \\
+\midrule
+\alert{w/o $\delta_h$}         & \alert{71,439} & \alert{--114.2} & \alert{183,279} & \alert{--277.8} \\
+Hour-level gate        & 26,706 & +19.9 & 53,981 & \textbf{--11.3} \\
+w/o $\lambda$ (fixed 0.5) & 24,024 & +28.0 & 35,336 & +27.2 \\
+w/o gating ($g_d\equiv 1$) & 23,066 & +30.8 & 28,457 & +41.3 \\
+w/o NWP calibrator     & 22,349 & +33.0 & 26,590 & +45.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{-0.2em}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{0em}
+  \item \textbf{$\boldsymbol{\delta}_h$ is indispensable}: removing it $\rightarrow$ MAE $\times 3.2$, Peak $\times 10.9$
+  \item \textbf{Daily gate $\gg$ hourly}: hour-level gate makes Peak \textbf{worse than backbone} (--11.3\%)
+  \item \textbf{NWP calibrator at high power}: MAE +118\,W overall, but \textbf{--56\% at 9th decile}
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Baseline Comparison: Why the Mechanism Matters (H=48)}
+
+\centering
+\scriptsize
+\begin{table}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Backbone} & \textbf{NWP-only MLP} & \textbf{Linear Fusion} & \textbf{Early-Fusion} & \textbf{\color{sapraRed}SAPRA} \\
+\midrule
+iTransformer & --17.2\% & --63.7\% & --0.6\%  & \textbf{+25.3\%} \\
+LSTM         & --13.0\% & --81.0\% & +17.8\%  & \textbf{+33.3\%} \\
+DLinear      & --15.9\% & --52.0\% & +2.6\%   & \textbf{+12.7\%} \\
+TSMixer      & --18.4\% & --114.8\%& +5.0\%   & \textbf{+36.8\%} \\
+TimeKAN      & --21.6\% & --120.8\%& +4.8\%   & \textbf{+31.0\%} \\
+NHiTS        & +1.9\%   & --37.0\% & +19.1\%  & \textbf{+36.1\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{-0.2em}
+{\color{sapraRed}\textbf{Observations:}}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{0.1em}
+  \item \textbf{NWP alone cannot replace SCADA}: NWP-only degrades 5/6 backbones (13--22\%). Plant-specific SCADA signature is irreplaceable.
+  \item \textbf{Na\"ive fusion harms}: Linear fusion degrades 37--121\%. Fixed scalar cannot capture condition-dependent NWP utility.
+  \item \textbf{SAPRA's mechanism is the key}: +29.2\% avg.\ gain with $\sim$2,900 params vs.\ Early-Fusion +8.1\% with $\sim$78K ($27\times$).
+\end{itemize}
+
+\end{frame}
+
+% \begin{frame}{Statistical Significance \& Error Distribution (LSTM, H=48)}
+
+% \footnotesize
+% \begin{columns}[T]
+% \begin{column}{0.48\textwidth}
+% \begin{block}{Diebold-Mariano Test}
+%  \centering
+%  \begin{tabular}{lcc}
+%  \toprule
+%  & \textbf{Statistic} & \textbf{p-value} \\
+%  \midrule
+%  DM-MSE & 19.04 & \color{sapraRed}\textbf{$<10^{-4}$} \\
+%  DM-MAE & 52.90 & \color{sapraRed}\textbf{$<10^{-4}$} \\
+%  \bottomrule
+%  \end{tabular}
+
+%  \vspace{0.2em}
+%  \begin{itemize}
+%   \item \textbf{33/48 steps} (69\%) achieve $p < 0.05$
+%   \item Improvement is \textbf{systematic}, not stochastic
+%  \end{itemize}
+% \end{block}
+% \end{column}
+
+% \begin{column}{0.52\textwidth}
+% \begin{block}{Diurnal Error Profile}
+%  \centering
+%  \includegraphics[width=0.95\textwidth]{../Report/images/diurnal_profile.png}
+%  \vspace{0.1em}
+
+%  {\footnotesize Peak 10h--14h: \color{sapraRed}\textbf{--33\%} MAE. 6h ramp: challenging. Night: $\approx$ 0\,W.}
+% \end{block}
+% \end{column}
+% \end{columns}
+
+% \vspace{0.15em}
+% \begin{alertblock}{Takeaway}
+%  SAPRA's gains are \textbf{statistically robust} and concentrated in \textbf{high-value} mid-day peak hours.
+% \end{alertblock}
+
+% \end{frame}
+
+% ================================================================
+{
+\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-blue-169-section.png}}
+\begin{frame}[plain]
+\vfill
+\centering \Huge \textcolor{white}{\textbf{CONCLUSION}}
+\vfill
+\end{frame}
+}
+\useStyleHustFull \useThinBar
+\section{Conclusion}
+
+\begin{frame}{Summary \& Limitations}
+
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\begin{block}{Key Findings}
+ \begin{enumerate}\setlength{\itemsep}{0.25em}
+  \item \textbf{Consistent}: +10.6\% $\rightarrow$ +60.2\% MAE. \textbf{No regression} in 30 backbone--horizon combos.
+  \item \textbf{Long-horizon}: H=336, R$^2$=0.96, NMAE=3.3\% (TimeKAN). Thrives where backbones struggle.
+  \item \textbf{Safe}: Identity keep path. Gate 0.74 $\rightarrow$ 0.91.
+  \item \textbf{Lightweight}: $\sim$2,900 params, $\times$84 lighter and deployment-friendly.
+ \end{enumerate}
+\end{block}
+\end{column}
+
+\begin{column}{0.48\textwidth}
+\begin{block}{Limitations \& Future Work}
+ \begin{itemize}\setlength{\itemsep}{0.3em}
+  \item \textbf{Single plant} $\rightarrow$ Multi-plant validation
+  \item \textbf{Retrospective NWP} $\rightarrow$ Real-time pipeline
+  \item \textbf{$\delta$ trade-off} $\rightarrow$ Adaptive $\gamma$
+  \item \textbf{H=336 ceiling} $\rightarrow$ H=720 + Ensemble NWP
+ \end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.2em}
+\begin{alertblock}{Takeaway}
+ \textbf{Post-hoc, source-aware correction} is general, lightweight, and needs no backbone modification.
+\end{alertblock}
+
+\end{frame}
+
+% ================================================================
+\useStyleLogoOnly
+\setbeamertemplate{bibliography item}[text]
+
+\begin{frame}{References}
+\begin{thebibliography}{10}
+\bibitem{lstm97} S.~Hochreiter \& J.~Schmidhuber, ``LSTM,'' \emph{Neural Computation}, 1997.
+\bibitem{itransformer24} Y.~Liu et al., ``iTransformer,'' \emph{ICLR}, 2024.
+\bibitem{dlinear23} Z.~Zeng et al., ``Are Transformers Effective?'' \emph{AAAI}, 2023.
+\bibitem{nwpsolar13} R.~H.~Inman et al., ``Solar Forecasting Methods,'' \emph{Progress in Energy}, 2013.
+\bibitem{pinball06} I.~Takeuchi et al., ``Nonparametric Quantile Estimation,'' \emph{JMLR}, 2006.
+\bibitem{revin22} T.~Kim et al., ``RevIN,'' \emph{ICLR}, 2022.
+\end{thebibliography}
+\end{frame}
+
+% ================================================================
+\useStyleHustFull
+
+\hustcontactpage{CONTACT}{
+    \textbf{Bùi Khánh Duy}, 20227104\\
+    \textbf{TS. Lê Thị Thu Yến}, Giảng viên hướng dẫn\\
+    Toán Tin, Đại học Bách Khoa Hà Nội\\
+    \vspace{0.5cm}
+    \href{mailto:duy.bk227104@sis.hust.edu.vn}{duy.bk227104@sis.hust.edu.vn}
+}
+
+\hidePageNumber
+\hustthankyou
+
+\end{document}
