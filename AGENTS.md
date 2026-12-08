@@ -6,7 +6,7 @@ This file provides guidance to Qoder (qoder.com) when working with code in this 
 
 SAPRA (Source-Aware Physics-Guided Residual Adaptation) is a lightweight post-hoc correction adapter (~2,900 params) for solar power forecasting. It sits on top of a frozen time-series backbone (SCADA) and uses NWP (Numerical Weather Prediction) to correct forecasts. The research targets a 458 kWp solar plant in Ninh Thuan, Vietnam.
 
-**Paper**: `Report/report.tex` (LaTeX thesis in Vietnamese). Compiled PDF: `Report/report.pdf`.
+**Paper**: `report/report.tex` (English IEEEtran journal manuscript). Compiled PDF: `report/report.pdf`.
 
 ## Commands
 
@@ -157,4 +157,4 @@ Five JSON configs: `sapra_h24.json`, `sapra_h48.json`, `sapra_h72.json`, `sapra_
 
 ## Report (LaTeX)
 
-`Report/report.tex` uses a custom `hust-thesis` document class (`Report/hust-thesis.cls`). The thesis is written in Vietnamese with `\documentclass[vi]{hust-thesis}`. Images referenced in the report live in `Report/images/`. Build with standard LaTeX toolchain (latexmk configured in `Report/.latexmkrc`).
+`report/report.tex` uses IEEEtran. Figures live in `report/images/`. From the `report/` directory, run `latexmk -xelatex report.tex`.

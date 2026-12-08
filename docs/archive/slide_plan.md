@@ -47,7 +47,7 @@ Slide Method chi nen co:
 
 Ket qua thuc nghiem nen de sang slide khac.
 
-### 3.3. Van phong theo Report/main.tex
+### 3.3. Explanatory writing style
 
 Dung giong van giai thich:
 

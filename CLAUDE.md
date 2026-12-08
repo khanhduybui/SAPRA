@@ -123,7 +123,7 @@ code/
 └── archive/                superseded one-off scripts
 data/         raw/ (Alice_Springs, final_merged) · site_vn/ · dkasc/     [gitignored]
 checkpoints/  site_vn/ (*_Hybrid, SAPRA) · dkasc/ (DKASC_backbone, SAPRA_DKASC)  [gitignored]
-report/       report.tex/.pdf (journal paper) + main.tex (thesis) + images/ + fonts
+report/       report.tex and report.pdf (journal paper), plus figures in images/
 docs/         SAPRA_ARCHITECTURE.md + archive/ (old proposals/plans)
 figures/      generated result plots (top-level)   [gitignored]
 presentation/ beamer slides

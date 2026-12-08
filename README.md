@@ -81,7 +81,7 @@ On Linux or macOS, run the tests from the repository root with `PYTHONPATH=code 
 | [code/site_vn/](code/site_vn/) | Site VN data preparation, training, and analysis |
 | [code/dkasc/](code/dkasc/) | DKASC data preparation and training |
 | [code/paper/](code/paper/) | Evaluation, figure generation, and verification |
-| [report/](report/) | Paper, research report, and figures |
+| [report/](report/) | Journal manuscript, PDF, and figures |
 | [presentation/](presentation/) | Beamer sources, slides, and speaker notes |
 | [docs/archive/](docs/archive/) | Historical proposals and research notes |
 
