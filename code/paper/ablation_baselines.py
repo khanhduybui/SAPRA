@@ -149,7 +149,7 @@ def evaluate_window(model, te_ldr):
 print("\n=== SCADA BACKBONE BASELINES ===")
 for bb_name in BACKBONES:
     seed_everything(42)
-    ckpt_path = TRUNGNAM_CKPT_DIR / f"{bb_name}_Hybrid/{bb_name}_Hybrid_{L}_{H}_backbone_best.pt"
+    ckpt_path = SITE_VN_CKPT_DIR / f"{bb_name}_Hybrid/{bb_name}_Hybrid_{L}_{H}_backbone_best.pt"
     if not ckpt_path.exists():
         print(f"  {bb_name}: SKIP (no checkpoint)")
         continue
@@ -252,7 +252,7 @@ for bb_name in BACKBONES:
     print(f"BACKBONE: {bb_name}")
     print(f"{'='*50}")
     seed_everything(42)
-    ckpt = torch.load(str(TRUNGNAM_CKPT_DIR / f"{bb_name}_Hybrid/{bb_name}_Hybrid_{L}_{H}_backbone_best.pt"),
+    ckpt = torch.load(str(SITE_VN_CKPT_DIR / f"{bb_name}_Hybrid/{bb_name}_Hybrid_{L}_{H}_backbone_best.pt"),
                       map_location=DEV, weights_only=True)
     kw = {}
     for k, v in ckpt.items():

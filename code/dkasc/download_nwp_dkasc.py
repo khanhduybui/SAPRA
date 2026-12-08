@@ -1,6 +1,6 @@
 """Download GFS forecasts for DKASC / Alice Springs from Open-Meteo.
 
-Unlike the Trung Nam pipeline (which used the ERA5 archive endpoint), DKASC uses
+Unlike the Site VN pipeline (which used the ERA5 archive endpoint), DKASC uses
 the Historical Forecast API, which archives actual past GFS forecasts. That API
 only has data from ~2021 onward, which is why the SAPRA adapter for DKASC trains
 on 2021-2022 (backbone can still train on 2015-2022 SCADA, which needs no NWP).

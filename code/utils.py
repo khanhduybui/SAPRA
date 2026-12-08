@@ -210,6 +210,14 @@ def apply_physical_projection(forecast: Tensor, night_mask: Tensor) -> Tensor:
     return (1.0 - night) * torch.relu(forecast)
 
 
+def peak_power_mask(ac_target: Tensor) -> Tensor:
+    """Select AC targets strictly above the 90th percentile of positive targets."""
+    positive = ac_target[ac_target > 0]
+    if positive.numel() == 0:
+        return torch.zeros_like(ac_target, dtype=torch.bool)
+    return ac_target > torch.quantile(positive, 0.90)
+
+
 def comparison_metrics(
     y: Tensor,
     sapra_prediction: Tensor,
@@ -225,8 +233,7 @@ def comparison_metrics(
     err_base = backbone_prediction - y
     err_phys = base_phys - y
 
-    positive = y[y > 0]
-    peak = y > torch.quantile(positive, 0.90) if positive.numel() else torch.zeros_like(y, dtype=torch.bool)
+    peak = peak_power_mask(y)
 
     def masked_mae(error: Tensor, mask: Tensor) -> float:
         return float(error.abs()[mask].mean()) if mask.any() else 0.0

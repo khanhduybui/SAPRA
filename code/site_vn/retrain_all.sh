@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Full Trung Nam retrain for REPRODUCIBILITY.
+# Full Site VN retrain for REPRODUCIBILITY.
 #
 # Why: the committed TN checkpoints (2026-06-12) were trained on an NWP/data
 # vintage that was overwritten when the merged data was rebuilt (2026-06-13,
@@ -19,7 +19,7 @@
 # The original paper checkpoints are backed up under _paper_backup_20260819/.
 #
 # Run overnight, from the repo root:
-#     bash code/trungnam/retrain_all.sh
+#     bash code/site_vn/retrain_all.sh
 # Resume after an interruption: the per-config logs show what finished; just
 # rerun — completed configs are recomputed (safe, deterministic) or comment out
 # the finished (H, backbone) pairs.
@@ -36,7 +36,7 @@ for H in "${HORIZONS[@]}"; do
   for BB in "${BACKBONES[@]}"; do
     LOG="logs/retrain_${BB}_h${H}.log"
     echo "=== $(date '+%Y-%m-%d %H:%M:%S')  train H=${H}  ${BB}  -> ${LOG}"
-    PYTHONIOENCODING=utf-8 py code/trungnam/train.py \
+    PYTHONIOENCODING=utf-8 py code/site_vn/train.py \
       --config "code/configs/sapra_h${H}.json" \
       --backbone "${BB}" \
       --force-train-backbone \
@@ -51,5 +51,5 @@ for H in "${HORIZONS[@]}"; do
   done
 done
 echo "=== ALL DONE in $(( ($(date +%s) - START) / 60 )) min ==="
-echo "Next: py code/trungnam/analyze.py all   then   py code/paper/make_paper_figs.py"
+echo "Next: py code/site_vn/analyze.py all   then   py code/paper/make_paper_figs.py"
 echo "      then update report tables/figures to the new reproducible numbers."

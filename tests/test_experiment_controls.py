@@ -8,6 +8,7 @@ import torch
 from spara_loss import spara_loss
 from adapter.spara import SapraAdapter, SapraConfig
 from dkasc.train_dkasc import load_training_checkpoint, save_training_checkpoint
+from metrics import compute_solar_metrics
 from utils import (
     apply_physical_projection,
     comparison_metrics,
@@ -18,7 +19,7 @@ from utils import (
 
 class SolarNightMaskTest(unittest.TestCase):
     def test_mask_uses_location_and_season(self):
-        trung_nam = np.array(
+        site_vn = np.array(
             ["2025-01-01T00:00", "2025-01-01T12:00", "2025-06-21T18:00"],
             dtype="datetime64[m]",
         )
@@ -27,7 +28,7 @@ class SolarNightMaskTest(unittest.TestCase):
             dtype="datetime64[m]",
         )
 
-        tn_mask = solar_night_mask(trung_nam, 11.64, 108.94, 7.0)
+        tn_mask = solar_night_mask(site_vn, 11.64, 108.94, 7.0)
         dk_mask = solar_night_mask(dkasc, -23.762, 133.874, 9.5)
 
         np.testing.assert_array_equal(tn_mask, np.array([True, False, False]))
@@ -100,6 +101,17 @@ class LossMaskTest(unittest.TestCase):
 
 
 class ComparisonMetricsTest(unittest.TestCase):
+    def test_solar_metrics_use_strict_positive_target_percentile(self):
+        target = torch.tensor([[[0.0], [10.0], [20.0], [30.0]]])
+        prediction = target + 4.0
+        scada = torch.zeros((1, 1, 29))
+
+        metrics = compute_solar_metrics(prediction, target, scada)
+        self.assertEqual(metrics["peak_mae"], 4.0)
+
+        tied = torch.tensor([[[0.0], [10.0], [20.0], [20.0]]])
+        self.assertNotIn("peak_mae", compute_solar_metrics(tied, tied, scada))
+
     def test_metrics_separate_physics_from_learned_correction(self):
         y = torch.tensor([[0.0, 1.0, 2.0, 3.0, 4.0]])
         base = torch.tensor([[2.0, -1.0, 1.0, 2.0, 3.0]])

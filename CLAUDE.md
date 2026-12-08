@@ -14,7 +14,7 @@ backbone, SAPRA learns a lightweight selective mechanism (~2,900 params):
 - **Physical projection** — hard constraints: night=0, power≥0
 
 **Two plants evaluated (cross-site generalization):**
-- **Trung Nam** (Ninh Thuận, VN, 458 kWp, AC+DC): 6 backbones × 5 horizons.
+- **Site VN** (Ninh Thuận, VN, 458 kWp, AC+DC): 6 backbones × 5 horizons.
   Avg MAE gain +10.6% → +60.2%, R² 0.89→0.96, peak gain 46–75%.
 - **DKASC** (Alice Springs, AU, ~235 kW, AC only, 10 yr): 6 backbones × 5 horizons.
   Peak gain positive on all 30 configs (+32%→+79%), MAE gain positive 28/30
@@ -31,11 +31,11 @@ Run all commands from the project root.
 ## Commands
 
 ```bash
-# ---- Trung Nam pipeline ----
-py code/trungnam/prepare_data.py all                 # raw -> merge -> validate
-py code/trungnam/train.py --config code/configs/sapra_h24.json --backbone LSTM
-py code/trungnam/train.py --config code/configs/sapra_h168.json --all-backbones
-py code/trungnam/analyze.py all                      # ablation/stratified/final
+# ---- Site VN pipeline ----
+py code/site_vn/prepare_data.py all                 # raw -> merge -> validate
+py code/site_vn/train.py --config code/configs/sapra_h24.json --backbone LSTM
+py code/site_vn/train.py --config code/configs/sapra_h168.json --all-backbones
+py code/site_vn/analyze.py all                      # ablation/stratified/final
 
 # ---- DKASC pipeline ----
 py code/dkasc/prepare_dkasc.py --diagnostics         # raw 5-min -> hourly site AC (QC)
@@ -76,7 +76,7 @@ y_raw  = y_base + gate·(E_corr - y_base)
 y      = (1-m_night)·ReLU(y_raw)
 ```
 
-`Ds`/`C` are dataset-specific (Trung Nam: 29/2; DKASC: 16/1). The adapter is
+`Ds`/`C` are dataset-specific (Site VN: 29/2; DKASC: 16/1). The adapter is
 target-dim-agnostic via `SapraConfig`. See `docs/SAPRA_ARCHITECTURE.md`.
 
 ### Loss ([spara_loss.py](code/spara_loss.py))
@@ -93,8 +93,8 @@ LSTM (BiLSTM+RevIN), DLinear, iTransformer, TimeKAN, TSMixer, NHiTS.
 
 ## Data
 
-### Trung Nam
-`data/trungnam/main_dataset.csv` — 29 features, ~10k hourly rows, 2025-01→2026-02.
+### Site VN
+`data/site_vn/main_dataset.csv` — 29 features, ~10k hourly rows, 2025-01→2026-02.
 Targets `sum AC_mean`/`sum DC_mean` (feature indices 11, 15), peak ~458 kW.
 NWP: 13 GFS vars (Open-Meteo archive) at 11.64°N, 108.94°E.
 
@@ -117,12 +117,12 @@ code/
 ├── adapter/spara.py        SAPRA adapter
 ├── backbones/              6 backbone implementations
 ├── configs/                5 JSON configs (H=24/48/72/168/336)
-├── trungnam/               prepare_data · train · analyze · legacy/ (build+analysis backend)
+├── site_vn/               prepare_data · train · analyze · legacy/ (build+analysis backend)
 ├── dkasc/                  prepare_dkasc · download_nwp_dkasc · build_merged_dkasc · train_dkasc
 ├── figures/                make_paper_figs.py (paper PNGs)
 └── archive/                superseded one-off scripts
-data/         raw/ (Alice_Springs, final_merged) · trungnam/ · dkasc/     [gitignored]
-checkpoints/  trungnam/ (*_Hybrid, SAPRA) · dkasc/ (DKASC_backbone, SAPRA_DKASC)  [gitignored]
+data/         raw/ (Alice_Springs, final_merged) · site_vn/ · dkasc/     [gitignored]
+checkpoints/  site_vn/ (*_Hybrid, SAPRA) · dkasc/ (DKASC_backbone, SAPRA_DKASC)  [gitignored]
 report/       report.tex/.pdf (journal paper) + main.tex (thesis) + images/ + fonts
 docs/         SAPRA_ARCHITECTURE.md + archive/ (old proposals/plans)
 figures/      generated result plots (top-level)   [gitignored]
@@ -130,8 +130,8 @@ presentation/ beamer slides
 logs/         training logs                          [gitignored]
 ```
 
-Paths are centralized in `code/schema.py` (`TRUNGNAM_DATA_DIR`, `DKASC_DATA_DIR`,
-`TRUNGNAM_CKPT_DIR`, `DKASC_CKPT_DIR`, …). Pipeline scripts under `code/<site>/`
+Paths are centralized in `code/schema.py` (`SITE_VN_DATA_DIR`, `DKASC_DATA_DIR`,
+`SITE_VN_CKPT_DIR`, `DKASC_CKPT_DIR`, …). Pipeline scripts under `code/<site>/`
 add `code/` to `sys.path` to import the shared core.
 
 ## Design constraints

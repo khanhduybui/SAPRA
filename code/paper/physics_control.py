@@ -26,9 +26,9 @@ from schema import (
     HOUR_SIN_INDEX,
     NWP_START,
     NWP_VARS_PER_STEP,
-    TRUNGNAM_CKPT_DIR,
+    SITE_VN_CKPT_DIR,
 )
-from trungnam.train import (
+from site_vn.train import (
     BACKBONES,
     DEFAULT_ADAPTER_PARAMS,
     default_batch_size,
@@ -47,7 +47,7 @@ def percentage_gain(reference: float, candidate: float) -> float:
     return (reference - candidate) / max(reference, 1e-9) * 100.0
 
 
-def build_trungnam_adapter(horizon: int, peak: float, device: torch.device) -> SapraAdapter:
+def build_site_vn_adapter(horizon: int, peak: float, device: torch.device) -> SapraAdapter:
     params = DEFAULT_ADAPTER_PARAMS
     return SapraAdapter(
         SapraConfig(
@@ -70,15 +70,15 @@ def build_trungnam_adapter(horizon: int, peak: float, device: torch.device) -> S
     ).to(device)
 
 
-def evaluate_trungnam(horizon: int, backbones, device: torch.device) -> dict:
+def evaluate_site_vn(horizon: int, backbones, device: torch.device) -> dict:
     lookback = default_lookback(horizon)
     data = load_dataset(lookback, horizon)
     rows = []
     for name in backbones:
-        base_dir = TRUNGNAM_CKPT_DIR / f"{name}_Hybrid"
+        base_dir = SITE_VN_CKPT_DIR / f"{name}_Hybrid"
         ybase_path = base_dir / f"{name}_Hybrid_{lookback}_{horizon}_ybase_te.pt"
         adapter_path = (
-            TRUNGNAM_CKPT_DIR
+            SITE_VN_CKPT_DIR
             / "SAPRA"
             / f"SAPRA_{name}_{lookback}_{horizon}_adapter_best.pt"
         )
@@ -95,7 +95,7 @@ def evaluate_trungnam(horizon: int, backbones, device: torch.device) -> dict:
             y_base,
             False,
         )
-        adapter = build_trungnam_adapter(horizon, data["peak"], device)
+        adapter = build_site_vn_adapter(horizon, data["peak"], device)
         adapter.load_state_dict(
             torch.load(adapter_path, map_location=device, weights_only=True)
         )
@@ -123,13 +123,13 @@ def evaluate_trungnam(horizon: int, backbones, device: torch.device) -> dict:
         )
 
     result = {
-        "site": "Trung Nam",
+        "site": "Site VN",
         "horizon": horizon,
         "lookback": lookback,
         "night_rule": DEFAULT_NIGHT_RULE,
         "rows": rows,
     }
-    output = TRUNGNAM_CKPT_DIR / "SAPRA" / f"physics_control_h{horizon}.json"
+    output = SITE_VN_CKPT_DIR / "SAPRA" / f"physics_control_h{horizon}.json"
     with open(output, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
     return result
@@ -267,7 +267,7 @@ def evaluate_dkasc(horizon: int, backbones, device: torch.device) -> dict:
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--site", choices=("trungnam", "dkasc", "both"), default="trungnam"
+        "--site", choices=("site_vn", "dkasc", "both"), default="site_vn"
     )
     parser.add_argument("--horizon", type=int, choices=HORIZONS, default=24)
     parser.add_argument("--all-horizons", action="store_true")
@@ -282,8 +282,8 @@ def main():
     horizons = HORIZONS if args.all_horizons else (args.horizon,)
     backbones = BACKBONES if args.all_backbones else (args.backbone,)
     for horizon in horizons:
-        if args.site in ("trungnam", "both"):
-            evaluate_trungnam(horizon, backbones, device)
+        if args.site in ("site_vn", "both"):
+            evaluate_site_vn(horizon, backbones, device)
         if args.site in ("dkasc", "both"):
             evaluate_dkasc(horizon, backbones, device)
 

@@ -17,26 +17,26 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 RAW_DATA_DIR = DATA_DIR / "raw"
-TRUNGNAM_DATA_DIR = DATA_DIR / "trungnam"
+SITE_VN_DATA_DIR = DATA_DIR / "site_vn"
 DKASC_DATA_DIR = DATA_DIR / "dkasc"
 
 CHECKPOINT_DIR = ROOT / "checkpoints"
-TRUNGNAM_CKPT_DIR = CHECKPOINT_DIR / "trungnam"
+SITE_VN_CKPT_DIR = CHECKPOINT_DIR / "site_vn"
 DKASC_CKPT_DIR = CHECKPOINT_DIR / "dkasc"
 
 FIGURE_DIR = ROOT / "figures"
 
-# Backward-compatible aliases used by the Trung Nam pipeline scripts.
-DATASET_DIR = TRUNGNAM_DATA_DIR
+# Backward-compatible aliases used by the Site VN pipeline scripts.
+DATASET_DIR = SITE_VN_DATA_DIR
 PLOT_DIR = FIGURE_DIR
 
-MAIN_DATASET_PATH = TRUNGNAM_DATA_DIR / "main_dataset.csv"
+MAIN_DATASET_PATH = SITE_VN_DATA_DIR / "main_dataset.csv"
 RAW_SCADA_PATH = RAW_DATA_DIR / "final_merged_data_2025_2026.csv"
-NWP_DAYTIME_PATH = TRUNGNAM_DATA_DIR / "gfs_forecast_hourly_20250101_20260228.csv"
-NWP_FULL24H_PATH = TRUNGNAM_DATA_DIR / "gfs_forecast_hourly_20250101_20260228_full24h.csv"
-MERGED_H24_PATH = TRUNGNAM_DATA_DIR / "merged_scada_nwp.csv"
-MERGED_H168_PATH = TRUNGNAM_DATA_DIR / "merged_scada_nwp_h168.csv"
-MERGED_H336_PATH = TRUNGNAM_DATA_DIR / "merged_scada_nwp_h336.csv"
+NWP_DAYTIME_PATH = SITE_VN_DATA_DIR / "gfs_forecast_hourly_20250101_20260228.csv"
+NWP_FULL24H_PATH = SITE_VN_DATA_DIR / "gfs_forecast_hourly_20250101_20260228_full24h.csv"
+MERGED_H24_PATH = SITE_VN_DATA_DIR / "merged_scada_nwp.csv"
+MERGED_H168_PATH = SITE_VN_DATA_DIR / "merged_scada_nwp_h168.csv"
+MERGED_H336_PATH = SITE_VN_DATA_DIR / "merged_scada_nwp_h336.csv"
 
 TIMESTAMP_COL = "timestamp"
 SYNTHETIC_COL = "is_synthetic"

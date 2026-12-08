@@ -5,7 +5,7 @@ script in this directory. If a value appears in the paper and is not produced
 here, that is a bug.
 
 Training and data preparation are deliberately *not* here: they produce the
-checkpoints these scripts consume, and live in `code/trungnam/`, `code/dkasc/`
+checkpoints these scripts consume, and live in `code/site_vn/`, `code/dkasc/`
 and `code/{schema,utils,data,metrics,spara_loss}.py`.
 
 ## Artifact map
@@ -14,7 +14,7 @@ and `code/{schema,utils,data,metrics,spara_loss}.py`.
 |---|---|---|
 | `tab:tn_all`, `tab:tn_summary`, `tab:dkasc_all`, `tab:dkasc_summary` | `physics_control.py` then `emit_paper_tables.py` | `checkpoints/*/physics_control_h*.json` → LaTeX rows |
 | `tab:tau_sensitivity` | `tools/rerun_tau_study.sh` then `physics_control.py` | `*_clock_tau0{50,90}_*` checkpoints |
-| `tab:ablation` | `ablation_components.py` | `checkpoints/trungnam/SAPRA/ablation_*.json` |
+| `tab:ablation` | `ablation_components.py` | `checkpoints/site_vn/SAPRA/ablation_*.json` |
 | `tab:simple` | `ablation_baselines.py` | `result/{nwp_only_mlp,linear_fusion,early_fusion_lstm_nwp,sapra_no_peak_loss}_*.json` |
 | `tab:nwplag` | `ablation_nwp_lag_tn.py`, `ablation_nwp_lag_dk.py` | `checkpoints/*/ablation_nwplag_*.json` |
 | `fig:arch` (Fig. 1) | none — hand-made image | `report/images/sapra_overall_architecture_genai.png` |
@@ -42,7 +42,7 @@ paper and the artifacts agree.
 
 `_common.py` holds what the scripts used to duplicate: the repo-layout
 bootstrap (so `from schema import ...` works however a script is invoked), the
-figure palette and matplotlib defaults, the Trung Nam feature-frame loader, and
+figure palette and matplotlib defaults, the Site VN feature-frame loader, and
 the checkpoint loaders that rebuild a frozen backbone and its trained adapter.
 Adapter hidden widths are read back from the checkpoint rather than assumed, so
 a checkpoint trained with different widths still loads.
@@ -55,5 +55,5 @@ a checkpoint trained with different widths still loads.
 - Figure generation is deterministic. Re-running `make_all.py figures` against
   unchanged checkpoints reproduces all seven PNGs byte-for-byte, which is the
   regression test for any refactor of this directory.
-- `stratified_analysis.py` stays in `code/trungnam/legacy/`: it is not cited by
+- `stratified_analysis.py` stays in `code/site_vn/legacy/`: it is not cited by
   the paper.

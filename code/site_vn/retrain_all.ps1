@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# Full Trung Nam retrain for REPRODUCIBILITY (PowerShell / Windows).
+# Full Site VN retrain for REPRODUCIBILITY (PowerShell / Windows).
 #
 # Why: the committed TN checkpoints (2026-06-12) were trained on an NWP/data
 # vintage overwritten when the merged data was rebuilt (2026-06-13, then
@@ -9,15 +9,15 @@
 # see notes). Paper checkpoints are backed up under _paper_backup_20260819/.
 #
 # Run overnight from the repo root, in PowerShell:
-#     powershell -ExecutionPolicy Bypass -File code\trungnam\retrain_all.ps1
+#     powershell -ExecutionPolicy Bypass -File code\site_vn\retrain_all.ps1
 # or from an open PowerShell prompt:
-#     & .\code\trungnam\retrain_all.ps1
+#     & .\code\site_vn\retrain_all.ps1
 #
 # If you hit "CUDA out of memory" at the very first step, reboot first (a stale
 # GPU allocation from a previous session), then rerun.
 # ---------------------------------------------------------------------------
 $ErrorActionPreference = 'Continue'
-# repo root = two levels up from this script (code\trungnam\ -> repo)
+# repo root = two levels up from this script (code\site_vn\ -> repo)
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 Set-Location $repo
 New-Item -ItemType Directory -Force -Path logs | Out-Null
@@ -31,7 +31,7 @@ foreach ($H in $horizons) {
   foreach ($BB in $backbones) {
     $log = "logs/retrain_${BB}_h${H}.log"
     Write-Host "=== $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  train H=$H  $BB  -> $log"
-    py code/trungnam/train.py --config "code/configs/sapra_h${H}.json" --backbone $BB --force-train-backbone --save-ybase *> $log
+    py code/site_vn/train.py --config "code/configs/sapra_h${H}.json" --backbone $BB --force-train-backbone --save-ybase *> $log
     if ($LASTEXITCODE -ne 0) {
       Write-Host "    !! FAILED (exit $LASTEXITCODE) - see $log"
     } else {
@@ -41,4 +41,4 @@ foreach ($H in $horizons) {
 }
 $mins = [int]((Get-Date) - $start).TotalMinutes
 Write-Host "=== ALL DONE in $mins min ==="
-Write-Host "Next: py code/trungnam/analyze.py all ; py code/paper/make_paper_figs.py"
+Write-Host "Next: py code/site_vn/analyze.py all ; py code/paper/make_paper_figs.py"

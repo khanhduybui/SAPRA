@@ -57,7 +57,7 @@
 ---
 
 ## Slide 8 — Data: Dual-Window SCADA + NWP (1 phút)
-> "Về dữ liệu. Nhà máy Trung Nam, Ninh Thuận — 458 kWp, 102 inverter."
+> "Về dữ liệu. Nhà máy Site VN, Ninh Thuận — 458 kWp, 102 inverter."
 
 **Chỉ trái:**
 > "Bên trái là luồng SCADA — quá khứ. Dữ liệu thô 1 phút được tổng hợp xuống 1 giờ, 29 đặc trưng gồm bức xạ, công suất, khí tượng và thời gian. Khoảng 10 nghìn mẫu từ tháng 1/2025 đến tháng 2/2026."

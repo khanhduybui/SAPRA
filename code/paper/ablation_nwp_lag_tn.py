@@ -1,15 +1,15 @@
-"""NWP release-lag sensitivity ablation for SAPRA on Trung Nam.
+"""NWP release-lag sensitivity ablation for SAPRA on Site VN.
 
-Mirror of code/dkasc/ablation_nwp_lag.py but for the Trung Nam pipeline
+Mirror of code/dkasc/ablation_nwp_lag.py but for the Site VN pipeline
 (29 SCADA cols, target_dim=2, vars-first merged storage, year_split_starts).
-Answers the reviewer's point-in-time concern for the Trung Nam site: it replaces
+Answers the reviewer's point-in-time concern for Site VN: it replaces
 the retrospective NWP feeding the (frozen, retrained) adapter with genuine
 lead-controlled forecasts (Open-Meteo Previous-Runs pd1..pd7) and re-evaluates,
 quantifying how much of the reported gain survives realistically stale NWP.
 
 Usage:
-    py code/trungnam/ablation_nwp_lag_tn.py --backbone LSTM --horizon 48
-    py code/trungnam/ablation_nwp_lag_tn.py --backbone LSTM --horizon 168 --lags 1 3 5 7
+    py code/paper/ablation_nwp_lag_tn.py --backbone LSTM --horizon 48
+    py code/paper/ablation_nwp_lag_tn.py --backbone LSTM --horizon 168 --lags 1 3 5 7
 """
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ import _common  # noqa: F401  (puts code/ on sys.path)
 from adapter.spara import SapraAdapter, SapraConfig
 from backbones import build_backbone
 from schema import (
-    TRUNGNAM_CKPT_DIR as CHECKPOINT_DIR,
-    TRUNGNAM_DATA_DIR,
+    SITE_VN_CKPT_DIR as CHECKPOINT_DIR,
+    SITE_VN_DATA_DIR,
     HOUR_COS_INDEX, HOUR_SIN_INDEX,
     MERGED_H168_PATH, MERGED_H336_PATH,
     NWP_LEADS_H168, NWP_LEADS_H336,
@@ -48,7 +48,7 @@ from utils import (DEFAULT_NIGHT_RULE, comparison_metrics, freeze_module,
 LAT, LON, TZ = 11.64, 108.94, "Asia/Bangkok"
 UTC_OFFSET_HOURS = 7.0
 PREVRUN_API = "https://historical-forecast-api.open-meteo.com/v1/forecast"
-PREVRUN_DIR = TRUNGNAM_DATA_DIR / "prevrun"
+PREVRUN_DIR = SITE_VN_DATA_DIR / "prevrun"
 
 
 def _fetch_prevrun(lag, start, end):

@@ -25,8 +25,8 @@ function Step($name, $block) {
 
 # 1) SAPRA adapters, both sites. --save-ybase is required by the ablation script.
 foreach ($H in $horizons) {
-    Step "Trung Nam adapters H=$H" {
-        py code/trungnam/train.py --config "code/configs/sapra_h$H.json" `
+    Step "Site VN adapters H=$H" {
+        py code/site_vn/train.py --config "code/configs/sapra_h$H.json" `
             --all-backbones --save-ybase *> (Join-Path $logs "tn_h$H.log")
     }
 }

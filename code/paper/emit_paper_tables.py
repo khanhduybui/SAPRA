@@ -19,7 +19,7 @@ from _common import ROOT
 HS = (24, 48, 72, 168, 336)
 BB = ("iTransformer", "LSTM", "DLinear", "TSMixer", "TimeKAN", "NHiTS")
 SITES = {
-    "tn": (ROOT / "checkpoints/trungnam/SAPRA", 1000.0, 1),
+    "tn": (ROOT / "checkpoints/site_vn/SAPRA", 1000.0, 1),
     "dk": (ROOT / "checkpoints/dkasc/SAPRA_DKASC", 1.0, 2),
 }
 

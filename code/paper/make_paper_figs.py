@@ -31,7 +31,7 @@ BB = ["iTransformer", "LSTM", "DLinear", "TSMixer", "TimeKAN", "NHiTS"]
 # Every number below is read from the physics_control artifacts that also back the
 # paper's tables, so figures and tables can never drift apart. Units: TN is stored
 # in W, DKASC in kW; both are normalised to kW here.
-PHYS_DIR = {"tn": ROOT / "checkpoints/trungnam/SAPRA",
+PHYS_DIR = {"tn": ROOT / "checkpoints/site_vn/SAPRA",
             "dk": ROOT / "checkpoints/dkasc/SAPRA_DKASC"}
 
 
@@ -63,7 +63,7 @@ def fig_gain():
     for a, key, title in [(ax[0], "mae", "(a) Overall MAE improvement"),
                           (ax[1], "peak", "(b) Peak-region improvement")]:
         tn = TN[key]; dkv = dk_mae if key == "mae" else dk_peak
-        a.plot(x, tn, "o-", color=C_BASE, lw=2, ms=7, label="Trung Nam (VN)")
+        a.plot(x, tn, "o-", color=C_BASE, lw=2, ms=7, label="Site VN")
         a.plot(x, dkv, "s--", color=C_SAPRA, lw=2, ms=7, label="DKASC (AU)")
         a.set_xticks(x); a.set_xticklabels([f"{h}h" for h in HS])
         a.set_xlabel("Forecast horizon"); a.set_ylabel("Gain (%)")

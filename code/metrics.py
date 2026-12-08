@@ -5,7 +5,7 @@ from __future__ import annotations
 import torch
 from torch import Tensor
 
-from utils import per_step_night_mask
+from utils import peak_power_mask, per_step_night_mask
 
 
 def compute_metrics(pred: Tensor, target: Tensor, peak_capacity: float) -> dict[str, float]:
@@ -58,8 +58,7 @@ def compute_solar_metrics(
         day_target = ac_target[day_mask]
         metrics["day_mae"] = float((day_pred - day_target).abs().mean())
 
-    threshold = torch.quantile(ac_target.flatten(), 0.90)
-    peak_mask = ac_target >= threshold
+    peak_mask = peak_power_mask(ac_target)
     if peak_mask.sum() > 0:
         under = torch.relu(ac_target[peak_mask] - ac_pred[peak_mask])
         metrics["peak_under_mae"] = float(under.mean())

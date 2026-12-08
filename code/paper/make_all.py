@@ -10,7 +10,7 @@ result artifacts and rewrites the PNGs, so it is safe to run at any time.
 change. ``verify`` re-derives every number in report.tex from the artifacts and
 exits non-zero on a mismatch; run it before building the PDF.
 
-Not included: training the backbones and adapters (code/trungnam/train.py,
+Not included: training the backbones and adapters (code/site_vn/train.py,
 code/dkasc/train_dkasc.py) and the physics-control sweep, which take many hours
 and are driven by tools/rebuild_results.ps1.
 """

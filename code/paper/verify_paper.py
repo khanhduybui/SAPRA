@@ -21,7 +21,7 @@ from _common import ROOT
 TEX = (ROOT / "report" / "report.tex").read_text(encoding="utf-8")
 HS = (24, 48, 72, 168, 336)
 BB = ("iTransformer", "LSTM", "DLinear", "TSMixer", "TimeKAN", "NHiTS")
-SITES = {"tn": (ROOT / "checkpoints/trungnam/SAPRA", 1000.0, 1),
+SITES = {"tn": (ROOT / "checkpoints/site_vn/SAPRA", 1000.0, 1),
          "dk": (ROOT / "checkpoints/dkasc/SAPRA_DKASC", 1.0, 2)}
 
 problems: list[str] = []
@@ -101,7 +101,7 @@ for label, D, dec in (("tab:tn_summary", TN, 1), ("tab:dkasc_summary", DK, 2)):
             check(abs(got - w) <= tol, f"{label} {H}h: tex={got} artifact={w:.4f}")
 
 # ---- headline claims in the prose -------------------------------------------
-for name, D, n_pos in (("Trung Nam", TN, 29), ("DKASC", DK, 28)):
+for name, D, n_pos in (("Site VN", TN, 29), ("DKASC", DK, 28)):
     pos = sum(1 for v in D.values() if v["d"] > 0)
     check(pos == n_pos, f"{name}: {pos}/30 positive d_phys, paper says {n_pos}/30")
     check(all(v["pd_"] > 0 for v in D.values()), f"{name}: peak d_phys not positive in all 30")
@@ -124,7 +124,7 @@ for stale in ("2{,}900", "78{,}000", "1.5\\%$ ở 24", "22.8\\%$ ở 336"):
 # ---- Diebold-Mariano ---------------------------------------------------------
 # The statistic, the per-step count and the BH count all live in one sentence,
 # so a rerun that shifts any of them has to reach the paper too.
-_dm = json.load(open(ROOT / "checkpoints/trungnam/SAPRA/final_analysis.json"))["dm_test"]
+_dm = json.load(open(ROOT / "checkpoints/site_vn/SAPRA/final_analysis.json"))["dm_test"]
 check(f"DM$={_dm['dm_mae']:.2f}$" in TEX,
       f"DM statistic does not match the artifact ({_dm['dm_mae']:.2f})")
 _p = [r["p"] for r in _dm["by_horizon"]]

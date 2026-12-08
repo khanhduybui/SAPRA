@@ -12,8 +12,8 @@ mkdir -p logs/rebuild
 for TAU in 090 050; do
     T="0.${TAU:1:2}"
     for H in 24 336; do
-        echo "=== Trung Nam H=$H tau=$T"
-        py code/trungnam/train.py --config "code/configs/sapra_h$H.json" \
+        echo "=== Site VN H=$H tau=$T"
+        py code/site_vn/train.py --config "code/configs/sapra_h$H.json" \
             --backbone LSTM --loss-tau "$T" --run-tag "clock_tau$TAU" --reuse-ybase \
             > "logs/rebuild/tau_tn_h${H}_$TAU.log" 2>&1
         echo "=== DKASC H=$H tau=$T"

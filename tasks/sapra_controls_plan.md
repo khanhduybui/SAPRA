@@ -9,7 +9,7 @@ Bổ sung phép so sánh công bằng giữa backbone thô, backbone sau phép c
 - Dùng một hàm mask vật lý nhân quả duy nhất, tính từ forecast timestamp, tọa độ địa điểm và múi giờ; không dùng công suất hoặc bức xạ quan sát tương lai.
 - `Backbone+Physics` được định nghĩa là $(1-m_{night})\operatorname{ReLU}(y_{base})$ và đánh giá trên đúng test windows của SAPRA.
 - Đánh giá Physics trên toàn bộ 30 cấu hình tại mỗi địa điểm bằng checkpoint hiện có, không huấn luyện lại backbone.
-- Độ nhạy $\tau=0.50$ dùng LSTM tại $H\in\{24,336\}$ trên Trung Nam và DKASC; mọi thiết lập khác giữ nguyên.
+- Độ nhạy $\tau=0.50$ dùng LSTM tại $H\in\{24,336\}$ trên Site VN và DKASC; mọi thiết lập khác giữ nguyên.
 - Kết quả chính báo MAE tổng, MAE ban ngày, Peak MAE và mức cải thiện tăng thêm so với `Backbone+Physics`.
 
 ## Các pha

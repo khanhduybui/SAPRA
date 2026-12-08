@@ -13,7 +13,7 @@ from adapter.spara import SapraAdapter, SapraConfig, SapraOutput
 from utils import *
 from torch.utils.data import Dataset, DataLoader
 from schema import (
-    TRUNGNAM_CKPT_DIR as CHECKPOINT_DIR,
+    SITE_VN_CKPT_DIR as CHECKPOINT_DIR,
     HOUR_COS_INDEX,
     HOUR_SIN_INDEX,
     MERGED_H168_PATH,

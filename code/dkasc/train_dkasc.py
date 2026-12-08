@@ -1,6 +1,6 @@
 """SAPRA training for the DKASC / Alice Springs experiment.
 
-Isolated from the Trung Nam train.py so the shared schema stays untouched. Key
+Isolated from the Site VN train.py so the shared schema stays untouched. Key
 differences encoded in the DKASC profile below:
   - 16 SCADA feature cols (vs 29), single AC target -> target_dim=1
   - NWP only exists 2021+, so the backbone (SCADA-only) trains on the full

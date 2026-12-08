@@ -89,7 +89,7 @@ Các agent phải được cung cấp **đầy đủ context** trong prompt — 
 ### Agent 2: Data & Preprocessing (3-4 slides)
 
 **Nội dung cần sinh:**
-- Slide: Tổng quan dữ liệu — Trung Nam plant (458 kWp, Ninh Thuận), SCADA 29 features
+- Slide: Tổng quan dữ liệu — Site VN plant (458 kWp, Ninh Thuận), SCADA 29 features
 - Slide: NWP data — GFS qua Open-Meteo, 13 biến, 11.64°N 108.94°E
 - Slide: Cơ chế trượt cửa sổ kép — SCADA lookback L + NWP look-ahead H
 - Slide: Data split — train 2025 (90/10), test Jan–Feb 2026, chronological

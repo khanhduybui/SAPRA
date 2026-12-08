@@ -10,7 +10,7 @@ Tài liệu này giải thích chi tiết từng slide trong file `slide.html`, 
 
 **Cách đọc sơ đồ luồng:** Sơ đồ này tóm tắt toàn bộ ý tưởng trong 3 bước. Hàng trên: lịch sử SCADA đi vào mô hình nền (đã đóng băng) → cho ra y_base (dự báo đã được hiệu chỉnh theo đặc tính nhà máy). Hàng dưới: dự báo NWP (bức xạ, mây, nhiệt độ) → qua tầng chuyển đổi → cho ra y_nwp (dự báo công suất sơ bộ từ thời tiết). Hai nguồn này hội tụ vào khối "MoE tin cậy theo chế độ" — nơi bộ định tuyến chọn chuyên gia phù hợp để pha trộn. Đây là toàn bộ tinh thần của phương pháp: **hai nguồn, một bộ trộn thông minh**.
 
-**Ý nghĩa các con số:** 458 kWp là công suất đỉnh của nhà máy Trung Nam tại Ninh Thuận — một nhà máy quy mô vừa. 84.620 là tổng số tham số của adapter — rất nhỏ so với backbone (thường từ 200K đến vài triệu tham số). 4 nhánh chuyên gia tương ứng với 4 chế độ vật lý sẽ được giải thích ở các slide sau.
+**Ý nghĩa các con số:** 458 kWp là công suất đỉnh của nhà máy Site VN tại Ninh Thuận — một nhà máy quy mô vừa. 84.620 là tổng số tham số của adapter — rất nhỏ so với backbone (thường từ 200K đến vài triệu tham số). 4 nhánh chuyên gia tương ứng với 4 chế độ vật lý sẽ được giải thích ở các slide sau.
 
 ---
 
@@ -36,7 +36,7 @@ Tài liệu này giải thích chi tiết từng slide trong file `slide.html`, 
 - **Open-Meteo Historical Forecast API**: đây là API miễn phí, cung cấp dữ liệu dự báo đã lưu trữ. Không phải dữ liệu thời gian thực.
 - **GFS (Global Forecast System)**: mô hình dự báo toàn cầu của NOAA (Mỹ), chạy 4 lần mỗi ngày, độ phân giải ~0.25° (khoảng 27 km tại xích đạo).
 - **24 lead times**: mỗi lần dự báo cho ra 24 bước, mỗi bước cách nhau 1 giờ. Lead time 1 = dự báo cho 1 giờ sau, lead time 24 = dự báo cho 24 giờ sau.
-- **Tọa độ 11.64°N, 108.94°E**: vị trí chính xác của nhà máy Trung Nam, Ninh Thuận. Open-Meteo nội suy từ lưới GFS về điểm này.
+- **Tọa độ 11.64°N, 108.94°E**: vị trí chính xác của nhà máy Site VN, Ninh Thuận. Open-Meteo nội suy từ lưới GFS về điểm này.
 
 **Cảnh báo về provenance (khung màu cam):** Đây là điểm quan trọng cho bài báo. Dữ liệu là "archived forecast fields" — tức là các trường dự báo đã được lưu lại từ quá khứ, không phải dữ liệu tái phân tích (reanalysis) như ERA5. CSV hiện tại không có cột `forecast_run_time` — tức là không biết chính xác dự báo được khởi tạo lúc mấy giờ. Điều này có nghĩa: **không thể claim đây là operational day-ahead forecast backtest**. Trong bài báo cần dùng từ ngữ thận trọng.
 
@@ -385,7 +385,7 @@ Bảng có 4 hàng chế độ × 3 cột backbone. Giá trị là % thay đổi
 
 3. **λ ban đêm → 1.0:** Cần night-specific regularization. Đây là một hướng cải thiện rõ ràng cho future work.
 
-4. **Single plant, single season:** Trung Nam, Ninh Thuận, mùa khô. Cần thêm dữ liệu từ nhà máy khác, mùa khác, vùng khí hậu khác.
+4. **Single plant, single season:** Site VN, Ninh Thuận, mùa khô. Cần thêm dữ liệu từ nhà máy khác, mùa khác, vùng khí hậu khác.
 
 5. **h24 only:** Hạn chế về mặt kỹ thuật — dataset NWP hiện tại chỉ có 24 lead times. Cần mở rộng cho h168, h336, h720.
 

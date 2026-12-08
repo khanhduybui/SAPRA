@@ -51,7 +51,8 @@ def spara_loss(y_raw, y, y_base, gate, x_scada,
     # L1 anchor
     L_l1 = torch.mean(torch.abs(y_hat - y) / Ppeak)
 
-    # Night raw penalty
+    # The reported runs divide by 1000 in the native power unit:
+    # 1000 W at Site VN and 1000 kW at DKASC.
     night_mask = m_night.expand_as(y_raw)
     L_night_raw = (
         night_mask * (torch.relu(y_raw) / 1000.0) ** 2

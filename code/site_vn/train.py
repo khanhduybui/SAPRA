@@ -26,7 +26,7 @@ from adapter.spara import SapraAdapter, SapraConfig
 from backbones import build_backbone
 from data import WindowDataset
 from schema import (
-    TRUNGNAM_CKPT_DIR as CHECKPOINT_DIR,
+    SITE_VN_CKPT_DIR as CHECKPOINT_DIR,
     HOUR_COS_INDEX,
     HOUR_SIN_INDEX,
     MERGED_H168_PATH,

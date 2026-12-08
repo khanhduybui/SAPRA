@@ -8,7 +8,7 @@ sau đầu ra của mô hình chuỗi thời gian đã đóng băng, dùng **d�
 để sửa ba loại lỗi có cấu trúc: công suất dương ban đêm, đánh giá thấp đỉnh, và không
 thấy biến động thời tiết tương lai.
 
-Được đánh giá **cross-site trên hai nhà máy ở hai vùng khí hậu**: Trung Nam (Ninh Thuận,
+Được đánh giá **cross-site trên hai nhà máy ở hai vùng khí hậu**: Site VN (Ninh Thuận,
 Việt Nam) và DKASC (Alice Springs, Australia).
 
 📄 **Paper**: [`report/report.pdf`](report/report.pdf) — bản thảo journal 2 cột (IEEEtran, tiếng Việt).
@@ -45,7 +45,7 @@ Bốn thành phần thiết kế:
 
 ## 2. Kết quả
 
-### Trung Nam (458 kWp, 6 backbone × 5 horizon, test Jan–Feb 2026)
+### Site VN (458 kWp, 6 backbone × 5 horizon, test Jan–Feb 2026)
 
 | Horizon | Base MAE | SAPRA MAE | MAE Gain | Peak Gain | R² |
 |---|---|---|---|---|---|
@@ -90,7 +90,7 @@ new_research/
 │   ├── adapter/spara.py           #   ⭐ SAPRA adapter (~390 dòng)
 │   ├── backbones/                 #   6 backbone (lstm, dlinear, itransformer, timekan, tsmixer, nhits)
 │   ├── configs/                   #   5 config JSON (H=24/48/72/168/336)
-│   ├── trungnam/                  #   pipeline Trung Nam
+│   ├── site_vn/                  #   pipeline Site VN
 │   │   ├── prepare_data.py        #     raw→merge→validate (gọi legacy/)
 │   │   ├── train.py               #     train backbone + SAPRA
 │   │   ├── analyze.py             #     ablation/stratified/final
@@ -104,12 +104,12 @@ new_research/
 │   └── archive/                   #   script one-off đã bị thay thế (giữ tham khảo)
 │
 ├── data/                          # [gitignored] dữ liệu
-│   ├── raw/                       #   Alice_Springs_20{15..25}.csv, final_merged (Trung Nam thô)
-│   ├── trungnam/                  #   main_dataset.csv, merged_scada_nwp*.csv, gfs_forecast*.csv
+│   ├── raw/                       #   Alice_Springs_20{15..25}.csv, final_merged (Site VN thô)
+│   ├── site_vn/                  #   main_dataset.csv, merged_scada_nwp*.csv, gfs_forecast*.csv
 │   └── dkasc/                     #   main_dataset_dkasc.csv, merged_dkasc*.csv, gfs_dkasc*.csv
 │
 ├── checkpoints/                   # [gitignored] trọng số
-│   ├── trungnam/                  #   *_Hybrid/ (backbone) + SAPRA/ (adapter, 30 config)
+│   ├── site_vn/                  #   *_Hybrid/ (backbone) + SAPRA/ (adapter, 30 config)
 │   └── dkasc/                     #   DKASC_backbone/ (30) + SAPRA_DKASC/ (30 adapter+metrics)
 │
 ├── report/                        # paper + luận văn
@@ -125,7 +125,7 @@ new_research/
 ```
 
 **Nguyên tắc path**: mọi đường dẫn tập trung ở [`code/schema.py`](code/schema.py)
-(`TRUNGNAM_DATA_DIR`, `DKASC_DATA_DIR`, `TRUNGNAM_CKPT_DIR`, `DKASC_CKPT_DIR`, `FIGURE_DIR`…).
+(`SITE_VN_DATA_DIR`, `DKASC_DATA_DIR`, `SITE_VN_CKPT_DIR`, `DKASC_CKPT_DIR`, `FIGURE_DIR`…).
 Script pipeline nằm trong `code/<site>/` tự thêm `code/` vào `sys.path` để import core dùng chung.
 
 ---
@@ -143,12 +143,15 @@ pip install -r requirements.txt      # torch(+CUDA), pandas, numpy, matplotlib, 
 
 ## 5. Pipeline đầy đủ
 
-### Trung Nam
+### Site VN
+
+Pipeline Site VN dùng `code/site_vn/`, `data/site_vn/` và `checkpoints/site_vn/`.
+Nếu cập nhật từ phiên bản trước, chuyển các thư mục dữ liệu và checkpoint cục bộ của site này sang các đường dẫn tương ứng.
 ```bash
-py code/trungnam/prepare_data.py all                 # raw 1-min → hourly → merge → validate
-py code/trungnam/train.py --config code/configs/sapra_h24.json  --backbone LSTM
-py code/trungnam/train.py --config code/configs/sapra_h168.json --all-backbones
-py code/trungnam/analyze.py all                      # ablation / stratified / final
+py code/site_vn/prepare_data.py all                 # raw 1-min → hourly → merge → validate
+py code/site_vn/train.py --config code/configs/sapra_h24.json  --backbone LSTM
+py code/site_vn/train.py --config code/configs/sapra_h168.json --all-backbones
+py code/site_vn/analyze.py all                      # ablation / stratified / final
 ```
 
 ### DKASC
@@ -170,7 +173,7 @@ cd report && xelatex report.tex && xelatex report.tex   # 2 lượt cho tham chi
 
 ## 6. Dữ liệu & thiết lập thực nghiệm
 
-| | **Trung Nam** | **DKASC** |
+| | **Site VN** | **DKASC** |
 |---|---|---|
 | Vị trí | Ninh Thuận, VN (11.64°N) | Alice Springs, AU (23.76°S) |
 | Công suất | ~458 kWp | ~235 kW |
@@ -200,7 +203,7 @@ một backbone → so sánh baseline vs SAPRA công bằng. QC dữ liệu thô:
 
 ### ⚠️ Điểm yếu (rủi ro reviewer sẽ tấn công)
 1. **Tính point-in-time của NWP (rủi ro lớn nhất).** NWP là "archived forecast" và với
-   Trung Nam thiếu metadata issue-time. Nếu GHI trong NWP quá gần quan trắc thực → toàn bộ
+   Site VN thiếu metadata issue-time. Nếu GHI trong NWP quá gần quan trắc thực → toàn bộ
    kết quả "phục hồi đỉnh" có thể bị nghi **rò rỉ thông tin tương lai (leakage)**. Chuỗi
    gain tăng theo horizon + hội tụ dải hẹp là dạng dễ bị chất vấn. **Cần chứng minh NWP
    không hoàn hảo** (report skill NWP GHI vs quan trắc) hoặc khôi phục đúng issue-time.

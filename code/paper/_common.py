@@ -4,7 +4,7 @@ Importing this module puts the shared core (``code/``) and the DKASC pipeline
 (``code/dkasc/``) on ``sys.path``, so every script in this package can say
 ``from schema import ...`` regardless of how it is invoked. It also holds the
 pieces that were previously copy-pasted between the analysis scripts: the
-figure style, the Trung Nam feature-frame loader, and the checkpoint loaders
+figure style, the Site VN feature-frame loader, and the checkpoint loaders
 that reconstruct a frozen backbone and its trained adapter.
 
 Import it before anything from the shared core:
@@ -49,8 +49,8 @@ def apply_style():
 
 
 # ----------------------------------------------------------------- data -----
-def load_trungnam_series(merged_path, horizon, n_leads, layout="vars_first"):
-    """Feature matrix, aligned timestamps and target indices for Trung Nam.
+def load_site_vn_series(merged_path, horizon, n_leads, layout="vars_first"):
+    """Feature matrix, aligned timestamps and target indices for Site VN.
 
     Applies the same drop-auxiliary and drop-NaN steps as the training
     pipeline, so window indices here line up with the ones used at train time.

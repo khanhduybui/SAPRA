@@ -14,7 +14,7 @@ from adapter.spara import SapraAdapter, SapraConfig, SapraOutput
 from spara_loss import spara_loss
 from utils import *
 from schema import (
-    TRUNGNAM_CKPT_DIR,
+    SITE_VN_CKPT_DIR,
     DEFAULT_PEAK_CAPACITY,
     HOUR_COS_INDEX,
     HOUR_SIN_INDEX,
@@ -33,7 +33,7 @@ from schema import (
     year_split_starts,
 )
 
-CKPT_DIR = TRUNGNAM_CKPT_DIR
+CKPT_DIR = SITE_VN_CKPT_DIR
 DEV = resolve_device()
 L, H = 72, 48
 BATCH = 16

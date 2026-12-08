@@ -1,4 +1,4 @@
-"""Lead-time error curve for Trung Nam (LSTM, H=336) + evaluation-protocol
+"""Lead-time error curve for Site VN (LSTM, H=336) + evaluation-protocol
 diagnostics, addressing the reviewer question on the per-horizon summary table.
 
 The per-horizon summary table reports one aggregate per horizon, but each horizon
@@ -15,7 +15,7 @@ composition". This script:
      (the single H=336 model), decoupling lead time from sample composition.
 
 Output: report/images/fig_leadtime_curve.png
-Usage:  py code/trungnam/legacy/leadtime_curve.py
+Usage:  py code/paper/leadtime_curve.py
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from _common import CODE_DIR, IMG_DIR, ROOT  # noqa: F401
 from adapter.spara import SapraAdapter, SapraConfig
 from backbones import build_backbone
 from schema import (
-    TRUNGNAM_CKPT_DIR as CHECKPOINT_DIR,
+    SITE_VN_CKPT_DIR as CHECKPOINT_DIR,
     HOUR_COS_INDEX, HOUR_SIN_INDEX,
     MERGED_H24_PATH, MERGED_H168_PATH, MERGED_H336_PATH,
     NWP_LEADS_H24, NWP_LEADS_H168, NWP_LEADS_H336,
@@ -75,7 +75,7 @@ def load_series(path, horizon, full_leads, storage):
 # 1. Evaluation-protocol diagnostics across horizons (model-free)
 # ---------------------------------------------------------------------------
 def horizon_diagnostics():
-    print("\n=== Per-horizon evaluation-protocol diagnostics (Trung Nam) ===")
+    print("\n=== Per-horizon evaluation-protocol diagnostics (Site VN) ===")
     specs = [(24, 24, MERGED_H24_PATH, NWP_LEADS_H24, "leads_first"),
              (48, 72, MERGED_H168_PATH, NWP_LEADS_H168, "vars_first"),
              (72, 72, MERGED_H168_PATH, NWP_LEADS_H168, "vars_first"),
