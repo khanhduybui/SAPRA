@@ -1,13 +1,13 @@
  \maketitle
 % \authorclass{MI1 - K67}
 % \duration{11/03/2025 - 31/05/2025}
-% \statement{Báo cáo thực tập hướng tới nghiên cứu và triển khai phương pháp Physics-Guided Mixture-of-Experts Adapter cho bài toán dự báo công suất điện mặt trời. Phương pháp sử dụng một backbone dự báo chuỗi thời gian để sinh dự báo nền, sau đó gắn thêm adapter hiệu chỉnh hậu nghiệm gồm các expert chuyên biệt theo chế độ vận hành, router dẫn hướng bằng đặc trưng vật lý và daylight mask dạng trơn. Thực nghiệm được tiến hành trên dữ liệu SCADA thực tế từ một nhà máy điện mặt trời tại Việt Nam với bốn horizon dự báo 24, 168, 336 và 720 giờ, kết hợp sáu backbone khác nhau.}
+% \statement{The internship report focuses on the research and implementation of the Physics-Guided Mixture-of-Experts Adapter method for the solar power prediction problem. The method uses a time series prediction backbone to generate the background prediction, then mount a post-experimental adjustment adapter consisting of specialized operating mode experts, a physical-specific guided router, and a smooth daylight mask. The experiment was conducted on actual SCADA data from a solar power plant at Vietnam with four forecast horizons 24, 168, 336 and 720 hours, combining six different backbones.}
 
 % \declaration{%
-%     \textbullet~Xây dựng quy trình tiền xử lý dữ liệu SCADA từ 1 phút sang 1 giờ với 29 đặc trưng;\\
-%     \textbullet~Triển khai và so sánh sáu backbone chuỗi thời gian: DLinear, LSTM, TSMixer, TiDE, TimeKAN và iTransformer;\\
-%     \textbullet~Thiết kế và triển khai Physics-Guided MoE Adapter với các expert nhân tính, đầu cộng tính, router dẫn hướng vật lý và daylight mask;\\
-%     \textbullet~Đánh giá trên 24 cấu hình thực nghiệm, đạt cải thiện MAE trung bình 7{,}8\% và giảm Night MAE trung bình 91{,}9\%.%
+%     \textbullet ~ Build the pre-processing process of SCADA data from 1 minutes to 1 hours with 29 features; \\
+%     \textbullet ~ Deployment and comparison of six time series backbones: DLinear, LSTM, TSMixer, TiDE, TimeKAN and iTransformer; \\
+%     \textbullet ~ Design and deploy the Physics-Guided MoE Adapter with human expertise, computational heads, physical directional routers and daylight masks; \\
+%     \textbullet ~ Evaluation over 24 configuration of the experiment, achieving an improvement in the mean MAE 7.8 \% and a decrease in the mean Night MAE 91.9 \%.%
 % }
 
 % \requirementpage

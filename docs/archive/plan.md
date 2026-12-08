@@ -1,24 +1,26 @@
+> **Historical notes.**These materials describe earlier experiments. See the current [paper](../../report/report.pdf) for the final evaluation.
+
 # Publication Plan: SolarTrust-MoE
 
 ## 1. Objective
 
-Mục tiêu publication mới:
+New publication objectives:
 
-> SolarTrust-MoE là một Regime-Conditioned Trust Mixture-of-Experts Adapter cho solar forecasting, kết hợp SCADA-history backbone expert và NWP-derived physics expert bằng một router học source reliability theo horizon/regime.
+> SolarTrust-MoE is a Regime-Conditioned Trust Mixture-of-Experts Adapter for solar forecasting, combining SCADA-history backbone expert and NWP-derived physics expert with a router learning source reliability according to horizon/regime.
 
-Điểm phải chứng minh:
+Point to prove:
 
-- Không chỉ là daylight mask.
-- Không chỉ là thêm NWP feature.
-- Không chỉ là scalar blending giữa backbone và NWP.
-- MoE có vai trò thật: regime-specific experts tốt hơn scalar trust gate hoặc ít nhất cải thiện rõ ở morning/peak/cloud regimes.
-- NWP có vai trò thật: full NWP-aware MoE tốt hơn Regime MoE không dùng NWP.
+- It's not just a daylight mask.
+- It's not just an additional NWP feature.
+- It's not just scalar blending between the backbone and the NWP.
+- MoE has a real role: regime-specific experts are better than scalar trust gates or at least significantly improved on morning/peak/cloud regimes.
+- NWP has a real role: full NWP-aware MoE is better than Regime MoE without NWP.
 
 ## 2. Method Framing
 
 ### 2.1. Current baseline
 
-Adapter hiện tại là scalar source-trust MoE:
+The current adapter is scalar source-trust MoE:
 
 ```text
 y_base = frozen_backbone(X_scada)
@@ -27,15 +29,15 @@ lambda = trust_gate(y_base, y_nwp, X_nwp)
 y_hat  = daylight_mask * [lambda*y_base + (1-lambda)*y_nwp + delta]
 ```
 
-Vai trò trong paper:
+Role in the paper:
 
 - strong baseline;
-- chứng minh NWP source expert có signal;
-- chứng minh learned trust tốt hơn fixed blending.
+- demonstrate that the NWP source expert has a signal;
+- Prove learned trust is better than fixed blending.
 
 ### 2.2. Proposed main method
 
-Method chính nên là Regime-Conditioned Trust MoE:
+The main method should be Regime-Conditioned Trust MoE:
 
 ```text
 For each horizon h:

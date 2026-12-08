@@ -1,160 +1,160 @@
-\documentclass[t, aspectratio=169]{beamer} % Khai báo tỉ lệ cho Beamer biết
-\usepackage[utf8]{vietnam}
+\documentclass[t, aspectratio=169]{beamer} % Give the Beamer the odds.
+\usepackage[english]{babel}
 \usepackage{amsthm,amsmath,amssymb}
 \usepackage{lmodern}
-%\usepackage{times} % Đổi font chữ sang Times New Roman (không khuyến khích vì font xấu quá)
+%\usepackage{times} % Change the font to Times New Roman (not recommended because the font is too bad)
 
-% --- CẤU HÌNH LỀ (Phải đặt ở đây) ---
-\def\slideContentLeftMargin{0.5cm}  % Lề trái
-\def\slideContentRightMargin{1cm}   % Lề phải
-\def\hustHeaderHeight{1cm}        % Lề trên (Né thanh tiêu đề)
-\def\slideContentBotMargin{3.5cm}   % Lề dưới (Né logo/footer)
+% --- (Must be placed here) --
+\def\slideContentLeftMargin{0.5cm}  % Left side.
+\def\slideContentRightMargin{1cm}   % The right side.
+\def\hustHeaderHeight{1cm}        % Top of the headline.
+\def\slideContentBotMargin{3.5cm}   % Lower edge (See logo/footer)
 
 
-% Thay đổi [red] thành [blue] để đổi màu
-% Thay đổi [169] thành [43] (nhớ đổi cả trong documentclass) để đổi tỉ lệ
+% Change [red] to [blue] to change color
+% Change [ 169 ] to [ 43 ](remember also in the documentclass) to change the ratio
 \usepackage[blue, 169]{beamerthemeHUST} 
 
-% 1. Điều chỉnh vị trí cả khối title ở trang title
+% 1. Adjust the position of the entire title block on the title page
 \renewcommand{\titlePageTitleX}{-0.5cm}
 \renewcommand{\titlePageTitleY}{-0.5cm}
 
-% 2. Căn lề TỪNG THÀNH PHẦN của trang title
-% - Tiêu đề chính: Căn TRÁI
+% 2. The title page's cover
+% - Main title: Building
 \renewcommand{\hustTitleAlign}{\alignLeft} 
 
-% - Phụ đề: Căn TRÁI
+% - Subject: Building
 \renewcommand{\hustSubtitleAlign}{\alignLeft}
 
-% - Tác giả & Trường: Căn TRÁI
+% - Author & School: Building
 \renewcommand{\hustAuthorAlign}{\alignLeft}
 \renewcommand{\hustInstAlign}{\alignLeft}
 
 
-% Bạn có thể dùng \\ để xuống dòng thủ công trong phần title
-\title{NGHIÊN CỨU VÀ ỨNG DỤNG MẠNG CNN TRONG NHẬN DIỆN ẢNH Y TẾ}
-%\subtitle{Báo cáo Đồ án tốt nghiệp - Nhóm FRC}
-% Bạn có thể dùng \\ để xuống dòng thủ công trong phần author
-\author{\texorpdfstring{Nguyễn Văn A - 2023xxxx \\ Trịnh Thị B - 2024xxxxx}{Nguyễn Văn A - 2023xxxx, Trịnh Thị B - 2024xxxxx}} 
+% You can use \\ to go down the manual in the title section.
+\title{CNN's coverage of the event in the media}
+%\subtitle{Report of the Graduate Project - FRC Group}
+% You can use \\ to drop the manual in the author section.
+\author{\texorpdfstring{Presenter A - 2023xxxx \\ Presenter B - 2024xxxxx}{Presenter A - 2023xxxx, Presenter B - 2024xxxxx}}
 \institute{FRC - FaMI Rebel Club}
 %\date{\today}
 
 \begin{document}
 	
-	\hustintropage{} % Có thể comment trang này để tắt slide đi, nếu không muốn sử dụng.
-	\hustsectionpage{} % Có thể comment trang này để tắt slide đi, nếu không muốn sử dụng.
+	\hustintropage{} % You can comment on this page to turn off the slide, if you don't want to use it.
+	\hustsectionpage{} % You can comment on this page to turn off the slide, if you don't want to use it.
 	
 	
 	
 	
-	% Trang bìa
+	% The cover
 	\husttitlepage
 	
-	\begin{frame}[allowframebreaks]{Nội dung trình bày}
-		\tableofcontents %Mục lục slide, sử dụng \tableofcontents[hideallsubsections] nếu mục lục quá dài, chỉ cần hiện các mục lớn.
+	\begin{frame} [allowframebreaks] {Presentation content}
+		\tableofcontents %Slide directory, use \tableofcontents[hideallsubsections] if the directory is too long, just display the large items.
 	\end{frame}
 	
-	\resetPageCount  % Đặt lại bộ đếm để trang Title là trang 1
-	\showPageNumber  % Bật hiển thị số trang (Sẽ hiện mãi mãi về sau)
+	\resetPageCount  % Reset the countdown to Title page as page 1
+	\showPageNumber  % Page number display button (It will be there forever later)
 	
 	% =================================================================
-	% Có 6 lệnh tùy chỉnh slide, gồm \useThinBar và \useThickBar cho thanh kẻ slide trên cùng dày/mỏng và \useStyleFull, \useStyleLogoOnly, \useStyleHustFull, \useStyleHustOnly để đổi logo góc phải bên dưới. 
+% Use \useThinBar or \useThickBar for the header bar. The four style commands below control the footer branding.
 	
-	%Mặc định khai báo của slide là \useThinBar và \useStyleFull.
+	%The default declarations of the slide are \useThinBar and \useStyleFull.
 	% =================================================================
 	
 	
 	% =================================================================
-	% PHẦN NỘI DUNG 1: SỬ DỤNG STYLE MẶC ĐỊNH 
+	% What is the meaning of life? 1: Swinging Style of Life
 	% =================================================================
 	\useStyleHustFull
 	\useThinBar 
 	
-	\section{Giới thiệu bài toán}
+	\section{Introducing the problem}
 	
-	\begin{frame}{1. Đặt vấn đề}
-		\textbf{Bối cảnh thực tế:}
+	\begin{frame} {1. Set the issue}
+		\textbf{Context of the facts:}
 		\begin{itemize}
-			\item Nhu cầu chẩn đoán hình ảnh tự động ngày càng cao trong y tế thông minh.
-			\item Các phương pháp truyền thống tốn nhiều thời gian và phụ thuộc vào kinh nghiệm bác sĩ.
-			\item \textbf{Mục tiêu:} Xây dựng mô hình AI hỗ trợ chẩn đoán với độ chính xác $>95\%$.
+			\item The need for automated imaging diagnoses is increasing in smart medicine.
+			\item Traditional methods are time-consuming and dependent on the doctor's experience.
+			\item \textbf{Goal:} Build an AI model that supports diagnosis with accuracy $>95\%$.
 		\end{itemize}
 		
 		\vspace{1em}
 		
-		\textbf{Thách thức kỹ thuật:}
+		\textbf{Technical challenges:}
 		\begin{itemize}
-			\item Dữ liệu ảnh y tế thường bị nhiễu và mất cân bằng.
-			\item Yêu cầu khả năng giải thích (Explainable AI) cao.
-			\item \alert{Ràng buộc:} Phải chạy được trên các thiết bị Edge Device tại bệnh viện.
+			\item Medical imaging data is often distorted and imbalanced.
+			\item High demand for explainable AI.
+			\item \alert{Mandatory:} Must be run on the Edge Device devices at the hospital.
 		\end{itemize}
 	\end{frame}
 	
 	% =================================================================
-	% PHẦN NỘI DUNG 2: TOÁN HỌC (DEMO PAUSE & CÔNG THỨC)
+	% What is the meaning of life? 2I'm going to take a break. & (Acts of the Law)
 	% =================================================================
-	\section{Cơ sở lý thuyết}
+	\section{Theoretical foundations}
 	
-	\begin{frame}{2. Phép tích chập (Convolution)}
-		Mạng CNN hoạt động dựa trên phép toán tích chập giữa ma trận ảnh đầu vào $I$ và bộ lọc (kernel) $K$.
+	\begin{frame} {2. Convolution effect}
+		The CNN network operates based on the integrated computation between the input image matrix $I$ and the filter (kernel) $K$.
 		
-		\pause % Dừng lại để thuyết trình, số trang sẽ tăng lên.
+		\pause % Stop the presentation, the page count will increase.
 		
-		\textbf{Công thức toán học:}
-		Cho ảnh đầu vào $I$ kích thước $H \times W$ và bộ lọc $K$ kích thước $k \times k$. Giá trị tại vị trí $(i, j)$ của bản đồ đặc trưng (feature map) $S$ được tính như sau:
+		\textbf{Mathematical formula:}
+		Give the input image $I$ size $H \times W$ and the filter $K$ size $k \times k$. The value at the location $(i, j)$ of the feature map $S$ is calculated as follows:
 		
 		\begin{equation}
 			S(i, j) = (I * K)(i, j) = \sum_{m=0}^{k-1} \sum_{n=0}^{k-1} I(i+m, j+n) \cdot K(m, n)
 		\end{equation}
 		
-		\pause % Dừng lần nữa
+		\pause % Stop it again.
 		
-		\textbf{Ý nghĩa:}
+		\textbf{Meaning:}
 		\begin{itemize}
-			\item Giúp trích xuất các đặc trưng cục bộ (cạnh, góc, vân bề mặt).
-			\item Giảm số lượng tham số cần huấn luyện so với mạng nơ-ron truyền thống (Fully Connected).
+			\item Helps extract local features (edges, angles, etc.)
+			\item Reduces the number of parameters that need to be trained compared to traditional fully connected networks.
 		\end{itemize}
  	\end{frame}
 	
 	% =================================================================
-	% PHẦN NỘI DUNG 3: CHIA CỘT & ĐỔI GIAO DIỆN 
+	% What is the meaning of life? 3I want to see you. & The world is changing.
 	% =================================================================
 	\useStyleLogoOnly 
 	\useThickBar      
 	
-	\section{Kiến trúc đề xuất}
+	\section{Proposed architecture}
 	
-	\begin{frame}{3. Mô hình ResNet-50 cải tiến}
-		Chúng tôi đề xuất sử dụng kiến trúc ResNet-50 kết hợp với cơ chế Attention (CBAM).
+	\begin{frame} {3. The ResNet- 50 model is improved}
+		We suggest using the ResNet- 50 architecture in conjunction with the Attention Mechanism (CBAM).
 		
 		%\vspace{0.5cm}
 		
 		\begin{columns}[T] 
 			
-			% CỘT TRÁI: TEXT MÔ TẢ
+			% What is the meaning of the word "the word"?
 			\begin{column}{0.45\textwidth}
-				\begin{block}{Cải tiến chính}
+				\begin{block} {Major improvements}
 					\begin{enumerate}
-						\item \textbf{Module Attention:} Tập trung vào vùng bệnh lý, bỏ qua nền nhiễu.
-						\item \textbf{Loss Function:} Sử dụng Focal Loss thay cho Cross-Entropy để xử lý mất cân bằng dữ liệu.
+						\item \textbf{Module Attention:} Focusing on the pathological area, ignoring distractions.
+						\item \textbf{Loss Function:} Use Focal Loss instead of Cross-Entropy to deal with data imbalances.
 					\end{enumerate}
 				\end{block}
 				
 				\vspace{0.5em}
-				\small \textit{*Sơ đồ bên phải minh họa khối Residual Block cơ bản.}
+				\small \textit{*The map to the right illustrates the basic Residual Block.}
 			\end{column}
 			
-			% CỘT PHẢI: MINH HỌA 
+			% I'm going to do it.
 			\begin{column}{0.55\textwidth}
 				\begin{alertblock}{Residual Block}
-					Đầu ra $y$ của một khối Residual được tính bằng:
+					The output $y$ of a residual block is calculated by:
 					\[ y = \mathcal{F}(x, \{W_i\}) + x \]
-					Trong đó:
+					In which:
 					\begin{itemize}
-						\item $x$: Đầu vào.
-						\item $\mathcal{F}$: Hàm mapping dư.
+						\item $x$: Input.
+						\item $\mathcal{F}$: Remaining mapping.
 					\end{itemize}
-					Việc cộng thêm $x$ giúp giải quyết vấn đề biến mất đạo hàm (vanishing gradient).
+					The addition $x$ solves the vanishing gradient problem.
 				\end{alertblock}
 			\end{column}
 			
@@ -164,53 +164,53 @@
 	\useThickBar        
 	\useStyleLogoOnly   
 	
-	\begin{frame}{Kết quả thực nghiệm}
-		% Sử dụng môi trường columns để chia cột
-		% [T] nghĩa là căn thẳng hàng phía trên 
+	\begin{frame} {Experimental results}
+		% Use the columns environment to split columns
+		% [T] means the top row.
 		\begin{columns}[T]
 			
-			% --- CỘT TRÁI: BẢNG BIỂU ---
+			% --- I'm going to tell you something.
 			\begin{column}{0.45\textwidth}
-				\begin{block}{So sánh độ chính xác (Accuracy)}
-					\centering % Căn giữa bảng trong block
-					% Bảng ví dụ cơ bản
+				\begin{block} {Accuracy comparison}
+					\centering % The middle panel in the block
+					% The basic example table
 					\begin{tabular}{|l|c|c|}
 						\hline
-						\textbf{Mô hình} & \textbf{Top-1 (\%)} & \textbf{FPS} \\
+						\textbf{Model} & \textbf{Top- 1 ( \% )} & \textbf{FPS} \\
 						\hline
-						ResNet-50 (Gốc) & 92.5 & 30 \\
+						ResNet- 50 (English) & 92.5 & 30 \\
 						\hline
 						VGG-16 & 89.1 & 24 \\
 						\hline
-						% Dòng này làm đậm để làm nổi bật kết quả của mình
-						\textbf{Đề xuất (Ours)} & \textbf{95.8} & \textbf{45} \\
+						% This sequence is reinforced to highlight its results.
+						\textbf{The Ours.} & \textbf{95.8} & \textbf{45} \\
 						\hline
 					\end{tabular}
 				\end{block}
 				
 				\vspace{1em} 
 				\footnotesize
-				\textit{*Số liệu được đo trên tập dữ liệu kiểm thử HUST-D1 (n=1000).}
+				\textit{*Numbers were measured on the HUST-D1 test dataset (n= 1000).}
 			\end{column}
 			
 			
-			% --- CỘT PHẢI: HÌNH ẢNH ---
+			% --- I'm going to tell you what I'm gonna do.
 			\begin{column}{0.5\textwidth}
 				\begin{figure}
 					\centering
 					% -----------------------------------------------------------
-					% QUAN TRỌNG: Thay 'example-image' bằng tên file ảnh của bạn.
-					% Ví dụ: \includegraphics[width=0.95\textwidth]{chart-ket-qua.png}
+					% TRY: Replace the example-image with your photo file name.
+					% For example: \includegraphics[width=0.95\textwidth]{chart-ket-qua.png}
 					% -----------------------------------------------------------
-					% Dưới đây là một khung giữ chỗ để demo:
+					% Here's a space frame for the demo:
 					\fbox{
 						\begin{minipage}[c][5cm]{0.9\textwidth}
-							\centering \vspace{2cm} \textbf{[CHỖ NÀY ĐỂ ẢNH]}
+							\centering \vspace{2cm} \textbf{[Sighs]}
 						\end{minipage}
 					}
 					% -----------------------------------------------------------
 					
-					\caption{Biểu đồ trực quan hóa hiệu năng thời gian thực.}
+					\caption{Chart visualizes real-time performance.}
 				\end{figure}
 			\end{column}
 			
@@ -219,13 +219,13 @@
 	
 	
 	% =================================================================
-	% PHẦN CUỐI: LIÊN HỆ & CẢM ƠN
+	% I'm going to tell you something. & Thank you very much
 	% =================================================================
 	
-	% Trang liên hệ 
-	\hustcontactpage{\hfill THÔNG TIN LIÊN HỆ \hfill }{
-		\textbf{Nhóm nghiên cứu:} FRC - HUST \\
-		\textbf{Người hướng dẫn:} TS. Nguyễn Văn B \\
+	% The contact page
+	\hustcontactpage{\hfill HINTHINGS of the world \hfill}{
+		\textbf{Research team:} FRC - HUST \\
+    \textbf{Advisor:} Advisor Name \\
 		\vspace{0.5cm}
 		
 		\begin{itemize}
@@ -235,35 +235,35 @@
 		\end{itemize}
 		
 		\vspace{1cm}
-		\textit{Xin chân thành cảm ơn Hội đồng đã lắng nghe!}
+		\textit{I sincerely thank the Council for listening!}
 	}
 	
 	% =================================================================
-	% TÀI LIỆU THAM KHẢO
+	% What is the meaning of life?
 	% =================================================================
 	
-	% Đổi style nền cho thoáng (dễ đọc text nhiều)
+	% Change the background style for the text (easier to read)
 	\useStyleLogoOnly 
 	
-	% Cấu hình icon: Hiển thị số [1], [2] thay vì icon quyển sách mặc định
+	% Icon configuration: Displays the numbers [ 1], [ 2] instead of the default book icon
 	\setbeamertemplate{bibliography item}[text]
 	
-	\begin{frame}[allowframebreaks]{Tài liệu tham khảo}
+	\begin{frame} [allowframebreaks] {Reference documents}
 		
-		\begin{thebibliography}{99} % Số 99 nghĩa là căn lề cho danh sách 2 chữ số
+		\begin{thebibliography}{99} % The number 99 means the base for the list of 2 digits
 			
-			% --- TÀI LIỆU TIẾNG VIỆT ---
+			% --- We're going to have to--
 			\bibitem{toancaocap}
-			Nguyễn Đình Trí (Chủ biên), Tạ Văn Đĩnh, Nguyễn Hồ Quỳnh,
-			\emph{Toán cao cấp (Tập 1: Đại số và Hình học giải tích)},
-			NXB Giáo dục Việt Nam, 2015.
+			And the Lord said unto him, Thou shalt have peace, and thy sons shall have peace.
+			\emph{Advanced mathematics (Fig. 1: Algebra and geometry of decomposition)},
+			NXB Education Việt Nam, 2015.
 			
 			\bibitem{nhapmonai}
-			Đinh Mạnh Tường,
-			\emph{Giáo trình Trí tuệ nhân tạo},
-			NXB Khoa học và Kỹ thuật, 2012.
+			The Great Wall,
+			\emph{The teaching of Artificial Intelligence},
+			NXB of Science and Engineering, 2012.
 			
-			% --- TÀI LIỆU TIẾNG ANH ---
+			% --- We're going to have to--
 			\bibitem{resnet}
 			K. He, X. Zhang, S. Ren, and J. Sun,
 			``Deep Residual Learning for Image Recognition,''
@@ -285,21 +285,21 @@
 			PyTorch Foundation,
 			``PyTorch Documentation,''
 			\url{https://pytorch.org/docs/stable/index.html},
-			truy cập ngày \today.
+			date of access \today.
 			
 			\bibitem{hustweb}
-			ĐH Bách khoa Hà Nội,
-			``Quy định về đào tạo đại học,''
+			What is the purpose of this study? Hà Nội,
+			``Resolved on college education,''
 			\url{https://hust.edu.vn}, 2024.
 			
 		\end{thebibliography}
 	\end{frame}
 	
 	
-	% Nếu bạn KHÔNG muốn slide Thank You hiện số trang:
+	% If you DON'T want the slide Thank You, please enter the page number:
 	% \hidePageNumber
 	
-	% Trang kết thúc 
+	% End page
 	\hustthankyou
 	
 \end{document}

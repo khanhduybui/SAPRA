@@ -1,10 +1,10 @@
-% Luôn load beamer với tỉ lệ 169, vì ảnh nền ở tỉ lệ này!
-% Font chữ tùy tác giả chọn, trong ví dụ này chọn 10pt
+% Always load beamer at this ratio 169, because the background image is at this ratio!
+% The font is the author's choice, in this example, choose 10pt.
 \documentclass[10pt, aspectratio=169]{beamer}
 
-% Gói hỗ trợ tiếng việt, không cần nếu dùng lualatex
-\usepackage[utf8]{inputenc}    % Đảm bảo nhập văn bản UTF-8
-\usepackage[english]{babel}    % Thiết lập ngôn ngữ là tiếng Anh
+% Flute support pack, not needed for lualatex
+\usepackage[utf8]{inputenc}    % Make sure to enter UTF- 8
+\usepackage[english]{babel}    % The language setting is English
 \usepackage{booktabs}
 % Load template
 \usepackage{caption}
@@ -14,28 +14,28 @@
 % Load template
 \usetheme{svnckh2026}
 
-%% Điền thông tin
-% Lệnh \author có thể dùng nhiều lần để điền nhiều sinh viên
+%% Fill in the information
+% The command \author can be used multiple times to fill multiple students
 \title{AGW-SSDN: Adaptive Gabor Wavelet Spectral-Spatial Dense Network for
 Robust Crop-Weed Segmentation in Precision Agriculture}
-\author{Bui Khanh Duy -- 20227104} % <- ngôi sao trang trí
+\author{Bui Khanh Duy -- 20227104} % ♪ The decorated star ♪
 
 \supervisor{PhD Nguyen Huu Du}
 \falcuty{Faculty of Mathematics and Informatics}
 \date{May 16, 2026}
 
 
-%% Chỉnh cách hiển thị tiêu đề (viêt tắt, thêm hai chấm, etc...)
+%% Modify the way the title is displayed (shortened, two dots added, etc...)
 % \SetStrings{
-%   author = {Nhóm sinh viên},
-%   supervisor = {Giảng viên hướng dẫn},
-%   falcuty = {Khoa/Viện/Trường},
-%   date = {Ngày báo cáo}
+%   author = {Student group},
+%   supervisor = {Teacher instruction},
+%   falcuty = {Faculty, school, or university},
+%   date = {Date of report}
 % }
 
-%% Gói do người dùng tự định nghĩa
-% Phần này không thuộc template
-% tác giả tự dùng gói và câu lệnh của mình
+%% Self-defined packages
+% This section is not a template.
+% The author uses his own packet and sentence.
 \usepackage{amsmath, amssymb, amsthm}
 \usepackage{duckuments}
 \usepackage{tabularx}
@@ -45,11 +45,11 @@ Robust Crop-Weed Segmentation in Precision Agriculture}
 \newcommand{\D}{\operatorname{d}\!}
 \let\vrb\texttt
 \def\cmd#1{\textbackslash\vrb{#1}}
-% Tài liệu tham khảo
+% Reference documents
 \addbibresource{refs.bib}
 
 \theoremstyle{definition}
-% \newtheorem{dn}{Định nghĩa}
+% \newtheorem{dn}{Definition}
 \begin{document}
 \maketitle
 \begin{frame-sidebar}

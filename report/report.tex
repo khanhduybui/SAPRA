@@ -66,7 +66,7 @@ SAPRA is a post-processing adapter that receives the backbone forecast $\mathbf{
 \end{enumerate}
 
 % ============================================================================
-\section{Công trình liên quan}
+\section{Related Work}
 
 \textbf{Time-series backbones.} We use LSTM~\cite{lstm}, iTransformer~\cite{itransformer}, DLinear~\cite{dlinear}, TSMixer~\cite{tsmixer}, NHiTS~\cite{nhits}, and TimeKAN~\cite{kan}. These models reflect the effectiveness of both simple linear forecasting and changes to the structure of attention-based inputs~\cite{dlinear,patchtst,itransformer}. All six receive historical SCADA and use reversible instance normalization (RevIN)~\cite{revin}. RevIN normalizes each feature within the input window and inverts the target transformation at the output, reducing sensitivity to distribution shifts.
 
@@ -231,13 +231,13 @@ We evaluate SAPRA on two datasets from different climates (Table~\ref{tab:datase
         Maximum hourly AC output & 458.1 kW & 234.7 kW \\
         Power scale $P_0$ & 458.1 kW & 201.4 kW \\
         Target channels & AC + DC ($C{=}2$) & AC ($C{=}1$) \\
-        Kênh báo cáo  & AC                  & AC \\
+        Evaluation channel & AC & AC \\
         SCADA features ($D_s$) & 29 & 16 \\
         Hourly records after QC & 10{,}176 & 94{,}864 \\
         Hourly records with NWP & 10{,}176 & 40{,}841 \\
         Period & 2025--2026 & 2015--2025 \\
         NWP source & Retrospective GFS & Historical GFS forecasts (2021 onward) \\
-        Backbone      & 6 mô hình           & 6 mô hình \\
+        Backbones & Six models & Six models \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -482,7 +482,7 @@ At DKASC, SAPRA reduces Peak MAE in all 30 configurations relative to Backbone+P
 \end{figure*}
 
 % ============================================================================
-\section{Phân tích}
+\section{Analysis}
 
 \subsection{Sensitivity to Pinball Asymmetry}
 
@@ -533,7 +533,7 @@ We train the ablated variants with LSTM at $H=48$ at Site VN (Table~\ref{tab:abl
         \midrule
         No gate ($g_d\equiv1$) & 25{,}901 & +2.6 & 30{,}419 & +33.6 \\
         Fixed $\lambda=0.5$ & 26{,}266 & +1.3 & 26{,}860 & +41.3 \\
-        Không $\boldsymbol{\delta}_h$ & 55{,}235 & $-$107.7 & 202{,}221 & $-$341.6 \\
+        No hourly residual $\boldsymbol{\delta}_h$ & 55{,}235 & $-$107.7 & 202{,}221 & $-$341.6 \\
         Hourly gate & 45{,}886 & $-$72.5 & 117{,}850 & $-$157.3 \\
         No NWP calibration & 43{,}560 & $-$63.8 & 127{,}938 & $-$179.4 \\
         No regime embedding & 26{,}126 & +1.8 & 21{,}024 & +54.1 \\
@@ -608,7 +608,7 @@ Table~\ref{tab:nwplag} reports $H=48$ and $H=168$. For each configuration, all l
 \setlength{\tabcolsep}{2pt}
 \begin{tabular}{ccccccc}
 \toprule
-$\Delta$ (ngày) & Raw & +Phys. & SAPRA & $\boldsymbol{\Delta}_{phys}$ & Peak $\boldsymbol{\Delta}_{phys}$ & $R^2$ \\
+        $\Delta$ (days) & Raw & +Phys. & SAPRA & $\boldsymbol{\Delta}_{phys}$ & Peak $\boldsymbol{\Delta}_{phys}$ & $R^2$ \\
  & (kW) & (kW) & (kW) & & & \\
 \midrule
         \multicolumn{7}{c}{\emph{Site VN, $H=48$ (1,369 windows)}} \\

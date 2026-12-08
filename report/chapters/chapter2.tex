@@ -1,16 +1,16 @@
-\chapter{Dữ liệu và tiền xử lý}
+\chapter{Data and money processing}
 
-\section{Nguồn dữ liệu thô}
+\section{Raw data sources}
 
-\subsection{Hệ thống SCADA và đặc điểm dữ liệu thô}
+\subsection{SCADA system and raw data characteristics}
 
-Dữ liệu được thu thập từ hệ thống SCADA (Supervisory Control and Data Acquisition, hệ thống giám sát và thu thập dữ liệu) của một nhà máy điện mặt trời công nghiệp tại Việt Nam \citep{antonanzas2016review}. Bộ dữ liệu gồm 24 block (cụm) với tổng cộng 102 inverter (bộ chuyển đổi DC sang AC), công suất đỉnh danh định khoảng 458 kW. Hệ thống SCADA ghi nhận dữ liệu với tần suất 1 phút và xuất ra hai báo cáo riêng biệt. Báo cáo khí tượng (\textit{weather report}) gồm 626.150 dòng và 53 cột, chứa dữ liệu từ 12 trạm đo khí tượng cục bộ với các biến chính là bức xạ mặt trời tính theo W/m\textsuperscript{2}, nhiệt độ không khí, nhiệt độ bề mặt module quang điện (PV module), độ ẩm tương đối và tốc độ gió. Báo cáo công suất (\textit{power report}) gồm 615.928 dòng và 206 cột, chứa công suất AC và DC từ từng inverter; mỗi inverter có hai kênh (một AC, một DC), tạo thành tổng cộng 204 kênh công suất kèm cột thời gian. Toàn bộ dữ liệu trải dài khoảng 424 ngày, từ 01/01/2025 đến 28/02/2026, đủ độ dài để bao phủ trọn vẹn các biến đổi theo mùa và phục vụ chia tập huấn luyện theo thời gian.
+Data was collected from the SCADA (Supervisory Control and Data Acquisition) system of an industrial solar power plant at Vietnam \citep{antonanzas2016review}. The data set consists of 24 blocks with a total of 102 inverters (DC to AC converters), with a nominal peak power of about 458 kW. The SCADA system records data at a frequency of 1 minutes and issues two separate reports. Weather reports (\textit{weather report}) include 626.150 line and 53 column, containing data from 12 The local weather station with the main variables is the solar radiation calculated by W/m\textsuperscript{2}, air temperature, surface temperature of the PV module, relative humidity and wind speed. The power report \textit{power report} ] consists of 615.928 lines and 206 columns, containing AC and DC power from each inverter; each inverter has two channels (one AC, one DC), making up a total of 204 power channels attached to the time column. The entire data spans about 424 days, from 01/01/2025 to 28/02/2026, long enough to fully cover seasonal variations and serve to divide training sessions over time.
 
-Bảng~\ref{tab:weather-sample} và Bảng~\ref{tab:power-sample} minh họa cấu trúc của hai báo cáo gốc qua một vài dòng đầu tiên. Có thể thấy báo cáo khí tượng tổ chức các biến môi trường theo cột với giá trị cảm biến đo được, còn báo cáo công suất tổ chức các kênh inverter theo cột với cặp $(AC, DC)$ cho từng vị trí; cả hai cùng dùng cột thời gian dạng \texttt{Date Time} làm khóa để ghép nối.
+Table ~ \ref{tab:weather-sample} and Table ~ \ref{tab:power-sample} illustrate the structure of the two original reports through the first few lines. Weather reports can be seen organizing environmental variables along columns with measured sensor values, and power reports organizing inverter channels along columns with pairs $(AC, DC)$ for each location; both use time-form columns \texttt{Date Time} as locks to pair.
 
 \begin{table}[H]
 \centering
-\caption{Minh họa một số cột của báo cáo khí tượng (đã rút gọn).}
+\caption{Describe some columns of the weather report (abbreviated).}
 \label{tab:weather-sample}
 \renewcommand{\arraystretch}{1.15}
 \small
@@ -29,7 +29,7 @@ $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
 
 \begin{table}[H]
 \centering
-\caption{Minh họa một số cột của báo cáo công suất (đã rút gọn xuống vài inverter).}
+\caption{Describe some columns of the power report (shortened to several inverters).}
 \label{tab:power-sample}
 \renewcommand{\arraystretch}{1.15}
 \resizebox{\textwidth}{!}{%
@@ -47,21 +47,21 @@ $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
 }
 \end{table}
 
-Dữ liệu thô có một số đặc điểm cần xử lý trước khi đưa vào mô hình. Thứ nhất, khối lượng rất lớn: tệp thu được sau khi ghép hai báo cáo có dung lượng khoảng 1 GB, buộc quá trình đọc phải thực hiện theo từng chunk để tránh tràn bộ nhớ. Thứ hai, tần suất lấy mẫu 1 phút cao hơn nhiều so với nhu cầu dự báo theo giờ và chứa nhiều nhiễu ngắn hạn không có giá trị thông tin cho horizon dài. Thứ ba, dữ liệu chứa các sai lệch cảm biến điển hình: cảm biến độ ẩm thỉnh thoảng ghi giá trị vượt 200\% do nhân đôi đơn vị, còn cảm biến nhiệt độ module có giá trị mã lỗi (\textit{sentinel value}) bằng 325.14 cần được loại bỏ và nội suy lại. Cuối cùng, công suất của 102 inverter phân tán trên nhiều cột cần được tổng hợp thành một cặp công suất AC, DC duy nhất đại diện cho toàn nhà máy. Bốn đặc điểm này định hình toàn bộ pipeline tiền xử lý được trình bày ở các phần tiếp theo.
+The raw data has some characteristics that need to be processed before being put into the model. First, the volume is very large: the files obtained after combining the two reports have a capacity of about 1 GB, forcing the reading process to be done on a per-chunk basis to avoid memory overload. Second, the frequency of sampling 1 minutes is much higher than the predicted hourly demand and contains a lot of short-term interference with no information value for the long horizon. Third, the data contain typical sensor deviations: the humidity sensor sometimes records values exceeding 200 \% by unit doubling, while the module temperature sensor with the error code value ( \textit{sentinel value}) by 325.14 needs to be removed and internally decreased. Finally, the power of the 102 distributed inverter across multiple columns needs to be synthesized into a single AC, DC power pair representing the entire plant. These four characteristics shape the entire pre-processing pipeline presented in the following sections.
 
-\section{Quy trình tiền xử lý và bộ dữ liệu chính}
+\section{Pre-processing and main data sets}
 
-Quy trình tiền xử lý được triển khai trong module \texttt{build\_main\_dataset.py}, gồm năm bước chính: đọc tệp dữ liệu thô đã ghép từ hai báo cáo, tổng hợp các kênh inverter, tái lấy mẫu (resample) theo giờ, làm sạch sai lệch cảm biến, và bổ sung các đặc trưng thời gian tuần hoàn. Toàn bộ pipeline được thiết kế để xử lý được khối dữ liệu lớn trên máy phổ thông và đảm bảo đầu ra có thể đưa thẳng vào mô hình sau khi loại các cột metadata.
+The pre-processing process is implemented in the module \texttt{build \_ main \_ dataset.py}, consisting of five main steps: reading raw data files compiled from two reports, synthesizing inverter channels, resampling by hour, clearing sensor errors, and adding rotation time characteristics. The entire pipeline is designed to handle large blocks of data on a common machine and ensure that the output can be put directly into the model after removing the metadata columns.
 
-Do file dữ liệu thô có dung lượng vào khoảng 1 GB, quá trình đọc được thực hiện theo từng \textit{chunk} (đoạn) cỡ 100.000 dòng để tránh tràn bộ nhớ. Trong mỗi chunk, 102 kênh AC và 102 kênh DC được cộng dồn lại thành tổng công suất nhà máy:
+Because raw data files have a storage capacity of about 1 GB, the reading process is done on each \textit{chunk} (grade) size 100.000 line to avoid memory overload. In each chunk, 102 AC and 102 DC channels are combined into the total plant capacity:
 \begin{equation}
     P_{AC}(t) = \sum_{i=1}^{102} P_{AC,i}(t), \quad P_{DC}(t) = \sum_{i=1}^{102} P_{DC,i}(t),
 \end{equation}
-trong khi các biến khí tượng (bức xạ, nhiệt độ, độ ẩm, tốc độ gió) được giữ nguyên từ các trạm đo tương ứng. Sau bước tổng hợp này, mỗi mốc thời gian chỉ còn một cặp $(P_{AC}, P_{DC})$ duy nhất đại diện cho toàn bộ nhà máy thay vì 204 cột inverter rải rác như trong báo cáo gốc.
+whereas the weather variables (radiation, temperature, humidity, wind speed) are retained from the respective measuring stations. After this synthesis step, each time mark is left with only a single pair $(P_{AC}, P_{DC})$ representing the entire plant instead of 204 scattered inverter columns as in the original report.
 
-Tiếp theo, dữ liệu 1 phút được tái lấy mẫu sang tần suất 1 giờ. Với các nhóm công suất và bức xạ, bốn thống kê được tính cho mỗi giờ: giá trị trung bình (mean), giá trị cực đại (max), giá trị cực tiểu (min) và độ lệch chuẩn (std) của các quan sát trong 60 phút. Các biến khí tượng còn lại được giữ ở giá trị trung bình theo giờ. Việc giữ thêm thống kê biến động nội giờ cho công suất và bức xạ giúp mô hình nhận biết giờ trời quang ổn định (std thấp) và giờ nhiều mây (std cao). Bước này đồng thời giảm khối lượng dữ liệu xuống khoảng 60 lần, đưa tần suất về đúng mức cần thiết cho các horizon dự báo theo giờ.
+Subsequently, the 1 minute data was resampled to the 1-hour frequency. With the power and radiation groups, four statistics are calculated per hour: mean (mean), extreme (max), extreme (min) and standard deviation (std) of observations in 60 minutes. The remaining weather variables are kept at an hourly average. The additional keeping of temporal fluctuation statistics for power and radiation allows the model to detect stable (low-std) and cloudy (high-std) weather. This step simultaneously reduces the volume of data to about 60 times, bringing the frequency to exactly the level needed for hourly forecast horizons.
 
-Sau khi tái lấy mẫu, dữ liệu được làm sạch theo hai loại lỗi cảm biến đã đề cập: các giá trị độ ẩm vượt 200\% được chia cho 100 rồi giới hạn trong khoảng $[0,100]$, còn các giá trị 325.14 ở cảm biến nhiệt độ module, vốn là mã lỗi (\textit{sentinel value}), được thay bằng NaN trước khi lấy trung bình và nội suy tuyến tính theo thời gian. Cách xử lý này giữ tính liên tục của chuỗi giờ, đồng thời bước đọc dữ liệu ở pha huấn luyện vẫn loại các giá trị không hữu hạn nếu còn sót. Cuối cùng, để mô hình nhận biết quy luật chu kỳ ngày đêm và mùa vụ mà không gặp gián đoạn tại biên (chẳng hạn từ giờ 23 sang giờ 0), thời gian được mã hóa dưới dạng cặp sin/cos:
+After resampling, the data was cleaned according to the two types of sensor errors mentioned: the humidity values exceeded 200 \% were divided by 100 and then limited to around $[0,100]$, while the values 325.14 in the module temperature sensor, which was the error code ( \textit{sentinel value} ), were replaced by NaN before taking the mean and linear intrinsic time. This process maintains the continuity of the clock chain, while the data reading step in the training phase removes infinite values if left over. Finally, in order for the model to recognize the rules of day and night cycles and seasons without interruption at the boundary (e.g. from hour 23 to hour 0), time is encoded as a pair sin/cos:
 \begin{equation}
     hour\_sin = \sin\!\left(\frac{2\pi \cdot h}{24}\right), \quad
     hour\_cos = \cos\!\left(\frac{2\pi \cdot h}{24}\right),
@@ -70,73 +70,73 @@ Sau khi tái lấy mẫu, dữ liệu được làm sạch theo hai loại lỗi
     month\_sin = \sin\!\left(\frac{2\pi \cdot m}{12}\right), \quad
     month\_cos = \cos\!\left(\frac{2\pi \cdot m}{12}\right),
 \end{equation}
-với $h \in [0, 23]$ là giờ và $m \in [1, 12]$ là tháng. Cách mã hóa này đảm bảo tính liên tục tuần hoàn (giờ 23 và giờ 0 nằm liền kề trên đường tròn đơn vị) và cho phép mô hình suy ra giờ tương lai từ giờ hiện tại bằng phép quay vector — một lợi thế quan trọng cho các module phụ thuộc thời gian sau này \citep{lim2021time}.
+with $h \in [0, 23]$ being the hour and $m \in [1, 12]$ being the month. This method of encoding ensures circular continuity (hours 23 and hours 0 are adjacent on the unit circle) and allows the model to derive future time from the present time by vectoring  an important advantage for later time-dependent modules \citep{lim2021time}.
 
-Hình~\ref{fig:ac-1month} và Hình~\ref{fig:temp-12months} minh họa hai khía cạnh của bộ dữ liệu sau tiền xử lý. Đường công suất AC theo giờ trong một tháng cho thấy rõ chu kỳ ngày đêm: công suất gần bằng không vào ban đêm, tăng nhanh vào sáng sớm, đạt đỉnh quanh giữa trưa và giảm về 0 vào chiều tối, với biến động đỉnh giữa các ngày tùy thuộc vào điều kiện mây. Đường nhiệt độ trung bình theo giờ trong 12 tháng phản ánh tính mùa vụ của khí tượng: nhiệt độ thấp hơn vào các tháng đầu và cuối năm, cao hơn vào giữa năm, đồng thời vẫn dao động mạnh trong từng ngày. Hai đặc tính này — chu kỳ ngày đêm và biến đổi theo mùa — chính là lý do bộ dữ liệu cần các đặc trưng thời gian tuần hoàn $(\sin, \cos)$ ở cả hai thang đo giờ và tháng.
+Figure ~ \ref{fig:ac-1month} and Figure ~ \ref{fig:temp-12months} illustrate two aspects of the data set after pre-processing. The hourly AC power line over a month clearly shows the day-night cycle: near-zero power at night, rising rapidly in the early morning, peaking around noon and decreasing 0 in the evening, with peak fluctuations between days depending on cloud conditions. The hourly average temperature line for the 12 months reflects the climate's seasonality: lower temperatures in the early and late months of the year, higher in the middle of the year, while still fluctuating strongly each day. These two characteristics - the day-night cycle and the seasonal variation - are the main reason the dataset needs periodic characteristics $(\sin, \cos)$ on both hour and month scales.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\textwidth]{images/sum_ac_mean_actual_1month_clean.png}
-    \caption{Công suất AC trung bình theo giờ trong một tháng sau tiền xử lý. Chu kỳ ngày đêm xuất hiện rõ với công suất gần 0 vào ban đêm và đỉnh tập trung quanh giữa trưa.}
+    \caption{Average AC power per hour for a month after processing. The day-night cycle is evident with near-power 0 at night and peak concentrations around noon.}
     \label{fig:ac-1month}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\textwidth]{images/global_temperature_mean_actual_12months.png}
-    \caption{Nhiệt độ trung bình theo giờ trong 12 tháng. Tính mùa vụ thể hiện qua biên độ thay đổi giữa các tháng, lồng lên trên biến động hàng ngày.}
+    \caption{Average temperature by hour 12 Months. The seasonal characteristics are expressed by the range of variations between months, clustering up on daily fluctuations.}
     \label{fig:temp-12months}
 \end{figure}
 
-Bộ dữ liệu chính (\texttt{main\_dataset.csv}) thu được sau toàn bộ pipeline gồm 10.176 mẫu giờ. File CSV lưu 29 biến mô hình, cùng cột \texttt{timestamp} làm chỉ mục thời gian và cột \texttt{is\_synthetic} để đánh dấu các giờ không có quan sát 1 phút gốc. Khi huấn luyện, hai cột metadata này được loại khỏi ma trận đầu vào. Bảng~\ref{tab:features} liệt kê 29 biến mô hình theo nhóm chức năng. Hai biến mục tiêu là \texttt{sum AC\_mean} (cột 11) và \texttt{sum DC\_mean} (cột 15), đại diện cho tổng công suất AC và DC trung bình theo giờ của toàn nhà máy; công suất đỉnh quan sát được trong tập huấn luyện là $P_{peak} = 458{,}103$ W.
+The main set of data ( \texttt{main \_ dataset.csv}) is obtained after the entire pipeline of 10.176 hour samples. The CSV file preserves 29 the model, along with the column \texttt{timestamp} as the time index and the column \texttt{is \_ synthetic} to mark the original unobserved hours 1 minutes. During training, these two metadata columns are removed from the input matrix. Table ~ \ref{tab:features} lists 29 models by function group. The two target variables are \texttt{sum AC \_ mean} (column 11 ) and \texttt{sum DC \_ mean} (column 15 ), representing the total AC and DC power averages per hour of the entire plant; the peak power observed in training was $P_{peak} = 458{,}103$ W.
 
 \begin{table}[H]
 \centering
-\caption{Cấu trúc 29 biến trong bộ dữ liệu chính.}
+\caption{The structure 29 varies in the main data set}
 \label{tab:features}
 \renewcommand{\arraystretch}{1.2}
 \begin{tabular}{|c|l|c|l|}
 \hline
-\textbf{Chỉ số} & \textbf{Tên biến} & \textbf{Đơn vị} & \textbf{Vai trò} \\
+\textbf{Index} & \textbf{The name of the variable} & \textbf{Unit} & \textbf{Role} \\
 \hline
-0--3 & RADIATION (W/m2) mean/max/min/std & W/m\textsuperscript{2} & Bức xạ pyranometer \\
-4--7 & Global Radiation mean/max/min/std & W/m\textsuperscript{2} & Bức xạ SCADA \\
-8 & Global Humidity mean & \% & Độ ẩm \\
-9 & Global Temperature mean & \textdegree C & Nhiệt độ không khí \\
-10 & Global Wind Speed mean & m/s & Tốc độ gió \\
+0--3 & RADIATION (W/m2) mean/max/min/std & W/m\textsuperscript{2} & The radiation of the pyranometer \\
+4 - -7 & Global Radiation mean/max/min/std & W/m \textsuperscript{2} & SCADA radiation \\
+8 & Global Humidity mean & \% & Humidity \\
+9 & Global Temperature mean & \textdegree C & Air temperature \\
+10 & Global Wind Speed mean & m/s & Wind speed \\
 \hline
-\textbf{11} & \textbf{sum AC mean} & \textbf{W} & \textbf{Mục tiêu 1} \\
-12--14 & sum AC max/min/std & W & Thống kê AC \\
-\textbf{15} & \textbf{sum DC mean} & \textbf{W} & \textbf{Mục tiêu 2} \\
-16--18 & sum DC max/min/std & W & Thống kê DC \\
+\textbf{11} & \textbf{sum AC mean} & \textbf{W} & \textbf{Goals 1} \\
+12 - -14 & sum of AC max/min/std & W & Statistics of AC \\
+\textbf{15} & \textbf{sum DC mean} & \textbf{W} & \textbf{Goals 2} \\
+16 - -18 & sum of DC max/min/std & W & DC statistics \\
 \hline
-19 & Plant Module Temp mean & \textdegree C$\times$10 & Nhiệt độ module \\
-20 & Plant Air Temp mean & \textdegree C$\times$10 & Nhiệt độ tại inverter \\
-21--24 & Plant INV Radiation mean/max/min/std & W/m\textsuperscript{2} & Bức xạ tại inverter \\
+19 & Plant Module Temp mean & \textdegree C $\times$ 10 & Temperature of the module \\
+20 & Plant Air Temp mean & \textdegree C $\times$ 10 & Temperature at the inverter \\
+21 - -24 & Plant INV Radiation mean/max/min/std & W/m \textsuperscript{2} & Radiation at the inverter \\
 \hline
-25--26 & hour\_sin, hour\_cos & $[-1, 1]$ & Giờ tuần hoàn \\
-27--28 & month\_sin, month\_cos & $[-1, 1]$ & Tháng tuần hoàn \\
+25--26 & hour\_sin, hour\_cos & $[-1, 1]$ & It's time to patrol. \\
+27 - -28 & month \_ sin, month \_ cos & $[-1, 1]$ & Month of cycle \\
 \hline
 \end{tabular}
 \end{table}
 
-Phân phối dữ liệu điện mặt trời mang một số đặc điểm rất đặc thù mà mô hình cần nhận biết. Khoảng một nửa số mẫu có công suất bằng 0 hoặc gần 0, tương ứng với khoảng thời gian ban đêm từ khoảng 18h30 đến 5h30, khi không có bức xạ mặt trời để hệ quang điện sinh điện. Phần còn lại — các mẫu ban ngày — có phân phối lệch phải với đỉnh tập trung ở vùng công suất trung bình tới cao, do điều kiện trời quang hoặc một phần mây vẫn cho phép phát công suất ở mức ổn định. Bức xạ được đo bởi ba nguồn độc lập (pyranometer, SCADA global, các cảm biến mức inverter), giúp tín hiệu bức xạ bớt phụ thuộc vào một cảm biến đơn lẻ. Cuối cùng, độ lệch chuẩn nội giờ thường cao vào những ngày nhiều mây và thấp vào những ngày trời quang, nên việc giữ thống kê \texttt{std} bên cạnh \texttt{mean} cung cấp cho mô hình một tín hiệu tự nhiên để phân biệt hai chế độ vận hành này.
+The distribution of solar data carries some very specific characteristics that the model needs to recognize. About half of the samples have a capacity equal to 0 or close to 0, corresponding to the night time period from about 6:30 p.m. to 5:30 a.m., when there is no solar radiation to generate electricity. The remainder of the daytime patterns have a right-to-left distribution of concentrated peaks in the mid- to high-voltage area, due to the sunny conditions or part of the clouds still allowing a steady output of power. Radiation is measured by three independent sources (pyranometer, global SCADA, inverter level sensors), which makes the radiation signal less dependent on a single sensor. Finally, the standard time deviation is usually high on cloudy days and low on clear days, so keeping the statistics \texttt{std} next to \texttt{mean} provides the model with a natural signal to distinguish these two modes of operation.
 
-\section{Thiết kế tập dữ liệu huấn luyện}
+\section{Design of training data sets}
 
-Bộ dữ liệu huấn luyện được tổ chức dưới dạng cửa sổ trượt (sliding window) trên trục thời gian. Mỗi mẫu chính gồm cửa sổ lookback $\mathbf{X} \in \mathbb{R}^{L \times 29}$ chứa toàn bộ 29 biến đầu vào trong $L$ bước thời gian quá khứ, và chuỗi mục tiêu $\mathbf{Y} \in \mathbb{R}^{H \times 2}$ chứa hai biến công suất AC mean và DC mean trong $H$ bước thời gian tương lai. Trình tải dữ liệu cũng trả thêm cửa sổ tương lai $\mathbf{F} \in \mathbb{R}^{H \times 29}$ để phục vụ kiểm tra offline, nhưng trong các thí nghiệm của báo cáo, $\mathbf{F}$ không được truyền vào backbone, adapter hoặc các hàm mất mát. Các đặc trưng vật lý của adapter được trích từ $\mathbf{X}$, còn giờ tương lai được suy ra từ đặc trưng giờ ở bước cuối của lookback. Cửa sổ trượt với bước nhảy 1 giờ tạo ra tổng số mẫu bằng $N_{total} - L - H + 1$, với $N_{total} = 10.176$ là số mẫu giờ trong bộ dữ liệu chính.
+The training data set is organized as a sliding window over the time axis. Each main pattern consists of a lookback window $\mathbf{X} \in \mathbb{R}^{L \times 29}$ containing the entire 29 input variable in $L$ past time steps, and a target sequence $\mathbf{Y} \in \mathbb{R}^{H \times 2}$ containing two AC mean and DC mean power variables in $H$ future time steps. The data loader also added a future window $\mathbf{F} \in \mathbb{R}^{H \times 29}$ to serve offline testing, but in the experiments of the report, $\mathbf{F}$ no backbone, adapter, or loss functions were transmitted. The physical characteristics of the adapter are derived from $\mathbf{X}$, while the future time is derived from the hour characteristics at the end of the lookback. The sliding window with the jump step 1 hours generates the total sample number equal to $N_{total} - L - H + 1$, with $N_{total} = 10.176$ being the sample number of hours in the main dataset.
 
-Dữ liệu được chia theo thời gian bằng tùy chọn \texttt{split-by-year}. Toàn bộ các cửa sổ có nhãn dự báo nằm trong năm 2025 được dùng cho train và validation, theo tỷ lệ 90\%--10\% trên trục thời gian. Phần dữ liệu năm 2026 được giữ làm tập test, nhằm đánh giá mô hình trên giai đoạn tương lai chưa từng xuất hiện trong huấn luyện. Với các horizon dài, cửa sổ test vẫn được phép dùng phần lookback cuối năm 2025 làm ngữ cảnh đầu vào, nhưng toàn bộ nhãn đánh giá thuộc giai đoạn sau ranh giới năm. Cách chia này phản ánh sát hơn tình huống triển khai thực tế so với chia ngẫu nhiên, đồng thời tránh rò rỉ dữ liệu từ tương lai vào quá trình huấn luyện.
+The data is split over time by option \texttt{split-by-year}. All windows with a forecast label located in the year 2025 are used for train and validation, in the ratio 90 \% - -10 \% over the time axis. The year data section 2026 is kept as a test set, to assess the pattern on future stages that have never appeared in training. With long horizons, the test window is still allowed to use the end-of-year lookback 2025 as the input context, but the entire rating label belongs to the period after the year limit. This way of splitting reflects more closely the actual implementation situation than the random splitting, while avoiding future data leakage into the training process.
 
-Từ tập huấn luyện, công suất đỉnh quan sát được $P_{peak}$ được tính để chuẩn hóa hàm mất mát và chỉ số nMAE. Bảng~\ref{tab:split-sizes} tóm tắt số lượng cửa sổ thu được cho từng cấu hình lookback--horizon trong phần thực nghiệm.
+From training, the observed peak power $P_{peak}$ is calculated to standardize the loss function and the nMAE index. Table ~ \ref{tab:split-sizes} summarizes the number of windows obtained for each lookback-horizon configuration in the experimental part.
 
 \begin{table}[H]
 \centering
-\caption{Số lượng cửa sổ theo cấu hình khi chia dữ liệu bằng \texttt{split-by-year}.}
+\caption{The number of windows by configuration when dividing data is \texttt{split-by-year}.}
 \label{tab:split-sizes}
 \begin{tabular}{|c|c|c|c|c|c|}
 \hline
-\textbf{Horizon} & \textbf{Lookback} & \textbf{Tổng} & \textbf{Train} & \textbf{Val} & \textbf{Test} \\
+\textbf{Horizon} & \textbf{Lookback} & \textbf{Total} & \textbf{Train} & \textbf{Val} & \textbf{Test} \\
 \hline
 24 & 24 & 10.129 & 7.841 & 872 & 1.393 \\
 168 & 336 & 9.673 & 7.431 & 826 & 1.249 \\
@@ -146,4 +146,4 @@ Từ tập huấn luyện, công suất đỉnh quan sát được $P_{peak}$ đ
 \end{tabular}
 \end{table}
 
-Một lưu ý cuối cùng liên quan đến cách adapter sử dụng dữ liệu: trong số 29 biến đầu vào, có 12 cột bức xạ thu thập từ ba nguồn cảm biến độc lập, ứng với các chỉ số cột $\{0, 1, 2, 3, 4, 5, 6, 7, 21, 22, 23, 24\}$. Adapter sử dụng riêng 12 cột này để tính các chỉ số vật lý như mức sáng gần nhất, độ biến động mây và xu hướng bức xạ, sau đó đưa các chỉ số này vào router và physics prior. Việc dùng nhiều nguồn bức xạ giúp tín hiệu vào adapter ổn định hơn khi một cảm biến đơn lẻ bị nhiễu hoặc bị che mây cục bộ.
+A final note relates to how the adapter uses the data: among the 29 input variables, there are 12 radiation columns collected from three independent sensor sources, corresponding to the column indicators $\{0, 1, 2, 3, 4, 5, 6, 7, 21, 22, 23, 24\}$. The adapter uses this column alone 12 to calculate physical indicators such as nearest brightness, cloud volatility, and radiation trend, then enters these indicators into the router and physics prior. The use of multiple radiation sources makes the signal to the adapter more stable when a single sensor is interfered with or clouded locally.

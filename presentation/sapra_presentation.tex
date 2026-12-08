@@ -1,6 +1,6 @@
 \documentclass[t, aspectratio=169]{beamer}
 \usepackage{fontspec}
-\usepackage[vietnamese]{babel}
+\usepackage[english]{babel}
 \setmainfont{Times New Roman}
 \setsansfont{Times New Roman}
 \setmonofont{Consolas}
@@ -26,7 +26,7 @@
 
 \title{SAPRA: Source-Aware Physics-Guided\\Residual Adaptation for Solar Power Forecasting}
 \author{\texorpdfstring{Bùi Khánh Duy - 20227104}{Bùi Khánh Duy}}
-\institute{Toán Tin -- Đại học Bách Khoa Hà Nội}
+\institute{Mathematics and Informatics, Hanoi University of Science and Technology}
 
 \begin{document}
 
@@ -38,7 +38,7 @@
 \node[anchor=center, xshift=-0.5cm, yshift=-0.5cm, text width=0.85\paperwidth] at (current page.center) {
     {\alignLeft \LARGE \bfseries \color{hustprimary} \MakeUppercase{\inserttitle} \par}
     \vspace{0.3cm}
-    {\alignLeft {\color{hustprimary} \large \textbf{Người thực hiện:}} \\[5pt] {\color{black} \insertauthor} \par}
+    {\alignLeft{\color{hustprimary} \large \textbf{Presenter:}} \\[5pt] {\color{black} \insertauthor} \par}
     {\alignLeft {\small \color{hustprimary} \bfseries \insertinstitute} \par}
 };
 \end{tikzpicture}
@@ -157,11 +157,6 @@
 \end{block}
 \end{column}
 \end{columns}
-
-\vspace{0.2em}
-\begin{alertblock}{Takeaway}
- SAPRA \textbf{augments} rather than replaces: the backbone does what it does best (learning plant-specific dynamics), while the adapter injects future-weather awareness through a principled gating mechanism.
-\end{alertblock}
 
 \end{frame}
 
@@ -553,8 +548,8 @@ NHiTS        & +1.9\%   & --37.0\% & +19.1\%  & \textbf{+36.1\%} \\
 
 \hustcontactpage{CONTACT}{
     \textbf{Bùi Khánh Duy}, 20227104\\
-    \textbf{TS. Lê Thị Thu Yến}, Giảng viên hướng dẫn\\
-    Toán Tin, Đại học Bách Khoa Hà Nội\\
+    \textbf{Lê Thị Thu Yến}, advisor\\
+    Mathematics and Informatics, Hanoi University of Science and Technology\\
     \vspace{0.5cm}
     \href{mailto:duy.bk227104@sis.hust.edu.vn}{duy.bk227104@sis.hust.edu.vn}
 }

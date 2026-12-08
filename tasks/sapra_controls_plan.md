@@ -1,29 +1,29 @@
-# Kế hoạch: Đối chứng Physics và độ nhạy pinball cho SAPRA
+# Plan: Physics objects and pinball sensitivities for SAPRA
 
-## Mục tiêu
+## Goals
 
-Bổ sung phép so sánh công bằng giữa backbone thô, backbone sau phép chiếu vật lý và SAPRA; đồng thời đánh giá độ nhạy của SAPRA khi đổi pinball quantile từ $\tau=0.90$ sang $\tau=0.50$. Chỉ các kết quả được tái tạo từ code và checkpoint/dữ liệu hiện có mới được đưa vào paper.
+Compare the raw backbone, the physically projected backbone, and SAPRA. Evaluate sensitivity to changing the pinball quantile from $\tau=0.90$ to $\tau=0.50$. Report results reproduced from the code, checkpoints, and data.
 
-## Quyết định thực nghiệm
+## Experimental decision making
 
-- Dùng một hàm mask vật lý nhân quả duy nhất, tính từ forecast timestamp, tọa độ địa điểm và múi giờ; không dùng công suất hoặc bức xạ quan sát tương lai.
-- `Backbone+Physics` được định nghĩa là $(1-m_{night})\operatorname{ReLU}(y_{base})$ và đánh giá trên đúng test windows của SAPRA.
-- Đánh giá Physics trên toàn bộ 30 cấu hình tại mỗi địa điểm bằng checkpoint hiện có, không huấn luyện lại backbone.
-- Độ nhạy $\tau=0.50$ dùng LSTM tại $H\in\{24,336\}$ trên Site VN và DKASC; mọi thiết lập khác giữ nguyên.
-- Kết quả chính báo MAE tổng, MAE ban ngày, Peak MAE và mức cải thiện tăng thêm so với `Backbone+Physics`.
+- Use a single causal physical mask function, calculated from forecast timestamp, coordinates of location and timestamp; use no future observation power or radiation.
+- `Backbone+Physics` is defined as $(1-m_{night})\operatorname{ReLU}(y_{base})$ and evaluated on SAPRA's correct test windows.
+- Physics assessment across the entire 30 configuration at each location with existing checkpoints, without backbone retraining.
+- Sensitivity $\tau=0.50$ uses LSTM at $H\in\{24,336\}$ on Site VN and DKASC; all other settings remain the same.
+- The main reporting results were total MAE, daily MAE, Peak MAE and increased improvement levels compared to `Backbone+Physics`.
 
-## Các pha
+## The phases
 
-1. Viết test thất bại cho solar-elevation mask, projection và truyền $\tau$ vào loss/training.
-2. Cài đặt mask dùng chung và metrics ba phương pháp; chạy focused tests.
-3. Tạo entry point tái đánh giá checkpoint và chạy Physics cho 60 cấu hình.
-4. Thêm tùy chọn $\tau$, huấn luyện bốn cấu hình sensitivity và lưu kết quả tách biệt.
-5. Cập nhật bảng, diễn giải và claim trong `report/report.tex`; biên dịch PDF.
-6. Rà soát code, kết quả và paper; chạy full verification.
+1. Writing failed test for solar-elevation mask, projection and transmission $\tau$ to loss/training.
+2. Install common masks and three-method metrics; run focused tests.
+3. Create an entry point re-evaluate the checkpoint and run Physics for the 60 configuration.
+4. In addition to the option $\tau$, train the four sensitivity configurations and save the results separately.
+5. Update tables, interpretations and claims in `report/report.tex`; compiled PDF.
+6. Check the code, results and paper; run full verification.
 
-## Rủi ro và kiểm soát
+## Risk and control
 
-- Checkpoint SAPRA cũ được huấn luyện với mask 18:00--06:00: kết quả tái đánh giá bằng solar-elevation mask phải được ghi rõ; nếu sai khác đáng kể, cần huấn luyện lại adapter liên quan trước khi dùng claim.
-- Worktree đang có nhiều thay đổi của người dùng: chỉ sửa các file trực tiếp phục vụ thí nghiệm và không commit hoặc dọn các thay đổi ngoài phạm vi.
-- Thí nghiệm $H=336$ có thể kéo dài: tái sử dụng backbone/y-base cache và lưu output theo tag riêng để có thể tiếp tục an toàn.
+- The old SAPRA checkpoint is trained with a mask 18:00 - -06:00: the solar-elevation mask re-evaluation results must be clearly recorded; if other significant errors occur, the relevant adapter needs to be re-trained before using the claim.
+- Worktree is currently having many user changes: only directly edit the files that serve the experiment and do not commit or clear changes beyond scope.
+- The experiment $H=336$ can be prolonged: reuse backbone/y-base the cache and save the output according to its own tag so that it can continue to be secure.
 

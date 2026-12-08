@@ -51,12 +51,12 @@ Change whenever you switch visual mood. Typical pairing:
 ```latex
 \hustintropage{}  % blank intro
 % or
-\hustintropage{HỘI NGHỊ KHOA HỌC 2026}  % with text
+\hustintropage{HONOR of the world 2026} % with text
 ```
 
 ### Section Page (between major sections)
 ```latex
-\hustsectionpage{GIỚI THIỆU}  % colored full-screen divider
+\hustsectionpage{HOLY HOLY} % colored full-screen divider
 ```
 Use for major topic transitions. Don't overuse — max 5 per presentation.
 
@@ -74,8 +74,8 @@ Final slide with full HUST branding.
 
 ### Contact Page
 ```latex
-\hustcontactpage{TIÊU ĐỀ}{
-    Nội dung liên hệ...
+\hustcontactpage{What is it?}{
+    The contents of the contact...
 }
 ```
 Optional, before thank you.
@@ -145,21 +145,21 @@ Set in preamble (BEFORE `\begin{document}`):
 % --- INFO ---
 \title{SAPRA: Source-Aware Physics-Guided\\Residual Adaptation\\for NWP-Guided Solar Power Forecasting}
 \author{\texorpdfstring{Bùi Khánh Duy - 20227104}{Bùi Khánh Duy}}
-\institute{Toán Tin — Đại học Bách Khoa Hà Nội}
+\institute{What is the meaning of the Bible? Hà Nội}
 ```
 
 ## Common Patterns
 
 ### Slide with pause reveals
 ```latex
-\begin{frame}{Tiêu đề}
-    \textbf{Ý chính:}
+\begin{frame} {Title}
+    \textbf{Main meaning:}
     \begin{itemize}
-        \item Điểm thứ nhất
+        \item The first point.
         \pause
-        \item Điểm thứ hai
+        \item Second point.
         \pause
-        \item Điểm thứ ba
+        \item Third point.
     \end{itemize}
 \end{frame}
 ```
@@ -167,13 +167,13 @@ Each `\pause` increments the slide counter (creates sub-slides).
 
 ### Two-column slide
 ```latex
-\begin{frame}{Tiêu đề}
+\begin{frame} {Title}
     \begin{columns}[T]
         \begin{column}{0.45\textwidth}
-            Nội dung cột trái...
+            The contents of the left column...
         \end{column}
         \begin{column}{0.55\textwidth}
-            Nội dung cột phải...
+            The contents of the right column...
             \includegraphics[width=\textwidth]{ten-file.png}
         \end{column}
     \end{columns}
@@ -182,12 +182,12 @@ Each `\pause` increments the slide counter (creates sub-slides).
 
 ### Block environments
 ```latex
-\begin{block}{Tiêu đề khối}
-    Nội dung...
+\begin{block} {Block headings}
+    The contents...
 \end{block}
 
-\begin{alertblock}{Cảnh báo}
-    Lưu ý quan trọng...
+\begin{alertblock} {Warning}
+    I need to make a note.
 \end{alertblock}
 ```
 

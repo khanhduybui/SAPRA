@@ -1,32 +1,32 @@
 
-\documentclass[vi]{hust-thesis} % use [vi] for vietnamese
-\usepackage{multirow} % Để gộp nhiều hàng
-\usepackage{graphicx} % Để xoay văn bản (cho nhãn cột)
-\usepackage{diagbox} % Để tạo ô chéo
-\renewcommand{\arraystretch}{1.3} % Tăng khoảng cách dòng trong bảng
+\documentclass[en]{hust-thesis}
+\usepackage{multirow} % To collect lots.
+\usepackage{graphicx} % To rotate the text (for column labels)
+\usepackage{diagbox} % To create a cross-section
+\renewcommand{\arraystretch}{1.3} % Increase line spacing in the table
 \usepackage{float}
-\usepackage{indentfirst} % Lùi đầu dòng cho đoạn đầu tiên sau mỗi section
+\usepackage{indentfirst} % Line up for the first paragraph after each section
 
-% Định dạng tiêu đề chapter trong TOC (lớn hơn section)
+% Format the chapter title in the TOC (greater than section)
 \renewcommand{\cftchapfont}{\bfseries\fontsize{14pt}{16pt}\selectfont}
 \renewcommand{\cftchappagefont}{\bfseries\fontsize{14pt}{16pt}\selectfont}
 
-% Định dạng tiêu đề section trong TOC (nhỏ hơn chapter)
+% Formatting the section title in TOC (shorter than chapter)
 \renewcommand{\cftsecfont}{\normalfont\fontsize{12pt}{14pt}\selectfont}
 \renewcommand{\cftsecpagefont}{\normalfont\fontsize{12pt}{14pt}\selectfont}
 \graphicspath{{images/}}
-\title{Dự báo công suất điện mặt trời sử dụng Physics-Guided Mixture-of-Experts Adapter cho các mô hình chuỗi thời gian}
+\title{Solar Power Forecasting with a Physics-Guided Mixture-of-Experts Adapter}
 \author{Bùi Khánh Duy - 20227104}
 \authoremail{duy.bk227104@sis.hust.edu.vn}
-\major{Toán Tin}
-\field{Toán Tin}
-\advisor{TS. Lê Thị Thu Yến}
-%\department{Toán Tin}
-\institute{Toán - Tin}
-\degree{Thực tập kỹ thuật}
-\university{Đại học Bách Khoa Hà Nội}
-\universitycity{Hà Nội}
-\universitystate{Hà Nội}
+\major{Mathematics and Informatics}
+\field{Mathematics and Informatics}
+\advisor{Dr. Lê Thị Thu Yến}
+%\department{News reports}
+\institute{School of Applied Mathematics and Informatics}
+\degree{Technical Internship Report}
+\university{Hanoi University of Science and Technology}
+\universitycity{Hanoi}
+\universitystate{Hanoi}
 \degreemonth{6}
 \degreeyear{2026}
 
@@ -41,23 +41,23 @@
 \input{frontmatter/thanks}
 
 \phantomsection
-\addcontentsline{toc}{chapter}{Tóm tắt báo cáo thực tập}
+\addcontentsline{toc}{chapter}{Abstract}
 \input{frontmatter/abstract}
 
-\setcounter{tocdepth}{1} % Hiển thị đến section trong mục lục
+\setcounter{tocdepth}{1} % Shows to section in the directory
 \tableofcontents
 \phantomsection
-\addcontentsline{toc}{chapter}{Danh sách hình vẽ}
+\addcontentsline{toc}{chapter}{List of Figures}
 \listoffigures
 \newpage
 \phantomsection
-\addcontentsline{toc}{chapter}{Danh sách bảng}
+\addcontentsline{toc}{chapter}{List of Tables}
 \listoftables
 
 \glsaddall
 \newpage
 \phantomsection
-\printglossary[type=\acronymtype, title=Danh sách từ viết tắt, toctitle=Danh sách từ viết tắt]
+\printglossary[type=\acronymtype,title=List of Abbreviations,toctitle=List of Abbreviations]
 
 \newpage
 \pagenumbering{arabic}
@@ -74,7 +74,7 @@
 \input{chapters/appendixB}
 
 \clearpage
-\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\addcontentsline{toc}{chapter}{References}
 \bibliographystyle{unsrtnat}
 \bibliography{refs}
 

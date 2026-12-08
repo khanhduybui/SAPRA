@@ -1,6 +1,0 @@
-\babel@toc {vietnamese}{}\relax 
-\beamer@sectionintoc {1}{Motivation \& Approach}{5}{0}{1}
-\beamer@sectionintoc {2}{Data \& Preprocessing}{8}{0}{2}
-\beamer@sectionintoc {3}{SAPRA Method}{10}{0}{3}
-\beamer@sectionintoc {4}{Experimental Results}{13}{0}{4}
-\beamer@sectionintoc {5}{Conclusion}{18}{0}{5}

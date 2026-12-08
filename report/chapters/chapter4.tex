@@ -1,49 +1,49 @@
-\chapter{Thực nghiệm và kết quả}
+\chapter{Experiments and results}
 
-Chương này đánh giá câu hỏi chính của báo cáo: bộ hiệu chỉnh Hybrid có làm giảm
-sai số dự báo của backbone hay không, và phần cải thiện đó đến từ vùng vận hành
-nào. Phần trình bày được giữ gọn: chỉ báo cáo các chỉ số phục vụ trực tiếp cho
-bài toán dự báo công suất điện mặt trời, gồm MAE, nMAE, Night MAE, Day MAE và
-Peak MAE. Các chỉ số dựa trên phương sai không được đưa vào phần kết luận vì
-mục tiêu vận hành là giảm sai số tuyệt đối và loại bỏ các dự báo phi vật lý.
+This chapter examines the main question of the report: Does the Hybrid Adjuster reduce
+the predicted backbone error or not, and that part of the improvement comes from the operating area.
+The presentation section is reserved: report only the indicators served directly to
+the solar power forecast, including MAE, nMAE, Night MAE, Day MAE and
+Peak MAE. Indices based on error are not included in the conclusion because
+The operational goal is to reduce absolute errors and eliminate non-physical predictions.
 
-\section{Thiết lập thực nghiệm}
+\section{Establishing an experiment}
 \label{sec:experiment-setup}
 
-Dữ liệu được chia theo thời gian bằng tùy chọn \texttt{split-by-year}: phần năm
-2025 dùng cho huấn luyện và validation, phần năm 2026 dùng cho test. Bốn
-horizon dự báo được xét là $H \in \{24,168,336,720\}$ giờ, tương ứng một
-ngày, một tuần, hai tuần và ba mươi ngày. Với $H=24$, lookback là $L=24$; với
-ba horizon còn lại, lookback là $L=336$.
+The data is split over time by option \texttt{split-by-year}: part five
+2025 for training and validation, part five 2026 for testing.
+forecast horizon is considered to be $H \in \{24,168,336,720\}$ hours, respectively one
+days, a week, two weeks and thirty days. With $H=24$, the lookback is $L=24$; with
+The remaining three horizons, lookback is $L=336$.
 
-Sáu backbone được so sánh gồm DLinear, LSTM, TSMixer, TiDE, TimeKAN và
-iTransformer. Với mỗi backbone và mỗi horizon, hai mô hình được đánh giá trên
-cùng tập test: \emph{baseline}, tức chỉ dùng backbone, và \emph{adapter}, tức
-backbone đã huấn luyện được giữ cố định rồi gắn thêm bộ hiệu chỉnh Hybrid. Các
-siêu tham số của adapter được giữ nguyên trên toàn bộ thí nghiệm để phép so
-sánh không phụ thuộc vào tinh chỉnh riêng cho từng backbone.
+The six backbones that were compared included DLinear, LSTM, TSMixer, TiDE, TimeKAN and
+With each backbone and each horizon, two models are evaluated on the
+with the same set of tests: \emph{baseline}, i.e. using only the backbone, and \emph{adapter}, i.e.
+The backbone was trained to hold steady and then attached to the hybrid tuner.
+The adapter's hyperparameter is kept constant throughout the experiment to make comparisons.
+The comparison does not depend on the individual adjustments for each backbone.
 
-Các bảng dưới đây dùng quy ước:
+The following tables use the convention:
 \begin{equation}
     \mathrm{Gain}(m) =
     \frac{m_{\mathrm{base}} - m_{\mathrm{adapter}}}{m_{\mathrm{base}}}
     \times 100\%.
 \end{equation}
-Với các sai số như MAE, Night MAE, Day MAE và Peak MAE, giá trị dương nghĩa là
-adapter tốt hơn baseline. Vì nMAE chỉ là MAE chia cho công suất đỉnh cố định,
-gain của nMAE trùng với gain của MAE.
+With errors like MAE, Night MAE, Day MAE and Peak MAE, the positive value is
+Since nMAE is just MAE divided by the fixed peak power,
+The gain of nMAE is equal to the gain of MAE.
 
-\section{Kết quả tổng thể}
+\section{Overall results}
 \label{sec:main-results}
 
-Bảng~\ref{tab:mae-gain} là kết quả chính. Adapter cải thiện MAE ở toàn bộ
-$24$ cấu hình, với mức cải thiện trung bình $7{,}8\%$. Mức thấp nhất là
-$2{,}6\%$ ở LSTM với $H=336$; mức cao nhất là $16{,}2\%$ ở LSTM với $H=720$.
+Table ~ \ref{tab:mae-gain} is the main result.
+$24$ configuration, with an average improvement rate $7.8\%$.
+$2.6\%$ in LSTM with $H=336$; the highest level is $16.2\%$ in LSTM with $H=720$.
 
 \begin{table}[H]
 \centering
-\caption{Gain MAE (\%) của adapter so với baseline trên sáu backbone và bốn
-horizon. Số dương là cải thiện; ô in đậm có gain từ $10\%$ trở lên.}
+\caption{Gain MAE ( \%) of the adapter compared to baseline on six backbones and four
+horizon. Positive numbers are improved; dense printed cells have gains from $10\%$ and upwards}.
 \label{tab:mae-gain}
 \renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{6pt}
@@ -51,38 +51,38 @@ horizon. Số dương là cải thiện; ô in đậm có gain từ $10\%$ trở
 \hline
 \textbf{Backbone} & \textbf{h24} & \textbf{h168} & \textbf{h336} & \textbf{h720} & \textbf{TB} \\
 \hline
-DLinear      & $6{,}4$ & $\mathbf{11{,}1}$ & $6{,}7$ & $9{,}8$ & $8{,}5$ \\
-LSTM         & $7{,}3$ & $6{,}3$ & $2{,}6$ & $\mathbf{16{,}2}$ & $8{,}1$ \\
-TSMixer      & $7{,}1$ & $\mathbf{12{,}6}$ & $6{,}2$ & $2{,}7$ & $7{,}1$ \\
-TiDE         & $5{,}1$ & $9{,}1$ & $6{,}5$ & $7{,}2$ & $7{,}0$ \\
-TimeKAN      & $8{,}0$ & $\mathbf{11{,}2}$ & $6{,}6$ & $7{,}6$ & $8{,}3$ \\
-iTransformer & $6{,}2$ & $8{,}0$ & $8{,}1$ & $7{,}7$ & $7{,}5$ \\
+DLinear      & $6.4$ & $\mathbf{11.1}$ & $6.7$ & $9.8$ & $8.5$ \\
+LSTM         & $7.3$ & $6.3$ & $2.6$ & $\mathbf{16.2}$ & $8.1$ \\
+TSMixer      & $7.1$ & $\mathbf{12.6}$ & $6.2$ & $2.7$ & $7.1$ \\
+TiDE         & $5.1$ & $9.1$ & $6.5$ & $7.2$ & $7.0$ \\
+TimeKAN      & $8.0$ & $\mathbf{11.2}$ & $6.6$ & $7.6$ & $8.3$ \\
+iTransformer & $6.2$ & $8.0$ & $8.1$ & $7.7$ & $7.5$ \\
 \hline
-\textit{Trung bình} & $6{,}7$ & $9{,}7$ & $6{,}1$ & $8{,}5$ & $7{,}8$ \\
+\textit{Average} & $6.7$ & $9.7$ & $6.1$ & $8.5$ & $7.8$ \\
 \hline
 \end{tabular}
 \end{table}
 
-Hai điểm đáng chú ý. Thứ nhất, khoảng cách giữa các backbone không lớn: gain
-trung bình nằm trong khoảng $7{,}0\%$ đến $8{,}5\%$. Điều này cho thấy adapter
-không chỉ phù hợp với một kiến trúc cụ thể. Thứ hai, $H=168$ là horizon có
-mức cải thiện trung bình cao nhất ($9{,}7\%$), trong khi $H=336$ là horizon khó
-nhất ($6{,}1\%$). Kết quả này không đủ để kết luận một quy luật tổng quát theo
-horizon, nhưng đủ để cho thấy hiệu quả của adapter không biến mất khi horizon
-dự báo dài hơn.
+Two things that are remarkable. First, the spacing between the backbones is not big: gain.
+The average is in the range of $7.0\%$ to $8.5\%$. This indicates the adapter
+Secondly, $H=168$ is that the horizon has
+the highest average improvement ( $9.7\%$ ), while $H=336$ is the hard horizon
+The first.$6.1\%$This result is not sufficient to conclude a general rule of thumb:
+the horizon, but enough to show the efficiency of the adapter does not disappear when the horizon
+The forecast is longer.
 
-\section{Cải thiện đến từ đâu}
+\section{Where did the improvement come from}
 \label{sec:regime-results}
 
-MAE tổng thể chỉ cho biết adapter có tốt hơn hay không; nó không cho biết mô
-hình đã sửa loại lỗi nào. Với điện mặt trời, ba vùng cần tách riêng là ban đêm,
-ban ngày và vùng công suất đỉnh. Bảng~\ref{tab:regime-gain} báo cáo gain trung
-bình theo từng horizon.
+The overall MAE indicates whether the adapter is better; it does not indicate tissue.
+With solar power, the three areas that need to be separated are at night,
+daytime and peak power area. Table ~ \ref{tab:regime-gain} reports average gain
+The boats on each horizon.
 
 \begin{table}[H]
 \centering
-\caption{Gain trung bình (\%) theo vùng vận hành, lấy trung bình trên sáu
-backbone. NVR là tỉ lệ bước ban đêm có dự báo vượt $1\,000$ W.}
+\caption{Average gain ( \%) by operating area, taking an average over six
+Backbone. NVR is the rate at which nighttime steps are projected to exceed $1\,000$ W.}
 \label{tab:regime-gain}
 \renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{5pt}
@@ -90,85 +90,85 @@ backbone. NVR là tỉ lệ bước ban đêm có dự báo vượt $1\,000$ W.}
 \hline
 \textbf{Horizon} & \textbf{MAE} & \textbf{Night MAE} & \textbf{Day MAE} & \textbf{Peak MAE} & \textbf{NVR base $\to$ adapter} \\
 \hline
-$H=24$  & $6{,}7$ & $89{,}1$ & $2{,}7$ & $8{,}4$  & $18{,}8 \to 1{,}7$ \\
-$H=168$ & $9{,}7$ & $94{,}7$ & $1{,}7$ & $10{,}4$ & $32{,}0 \to 2{,}4$ \\
-$H=336$ & $6{,}1$ & $92{,}9$ & $0{,}0$ & $7{,}9$  & $25{,}9 \to 1{,}7$ \\
-$H=720$ & $8{,}5$ & $90{,}8$ & $2{,}2$ & $3{,}1$  & $36{,}8 \to 3{,}5$ \\
+$H=24$  & $6.7$ & $89.1$ & $2.7$ & $8.4$  & $18.8 \to 1.7$ \\
+$H=168$ & $9.7$ & $94.7$ & $1.7$ & $10.4$ & $32.0 \to 2.4$ \\
+$H=336$ & $6.1$ & $92.9$ & $0.0$ & $7.9$  & $25.9 \to 1.7$ \\
+$H=720$ & $8.5$ & $90.8$ & $2.2$ & $3.1$  & $36.8 \to 3.5$ \\
 \hline
-\textit{Trung bình} & $7{,}8$ & $91{,}9$ & $1{,}7$ & $7{,}5$ & $28{,}4 \to 2{,}3$ \\
+\textit{Average} & $7.8$ & $91.9$ & $1.7$ & $7.5$ & $28.4 \to 2.3$ \\
 \hline
 \end{tabular}
 \end{table}
 
-Phần cải thiện ổn định nhất nằm ở ban đêm. Night MAE giảm trung bình
-$91{,}9\%$ và cải thiện ở cả $24/24$ cấu hình. Tỉ lệ vi phạm ban đêm giảm từ
-$28{,}4\%$ xuống $2{,}3\%$. Đây là kết quả phù hợp với thiết kế của adapter:
-daylight mask và expert ban đêm tạo ra một ràng buộc vật lý rõ ràng.
+The most stable improvement is overnight.
+$91.9\%$ and improvements in both $24/24$ configurations.
+$28.4\%$ down $2.3\%$. Here is the result consistent with the adapter's design:
+Daylight mask and night expert create a clear physical bond.
 
-Vùng đỉnh cũng được cải thiện, nhưng yếu hơn và không tuyệt đối. Peak MAE giảm
-trung bình $7{,}5\%$ và cải thiện ở $22/24$ cấu hình. Điều này cho thấy nhánh
-nhân tính giúp phục hồi một phần hiện tượng backbone làm phẳng đỉnh, nhưng không
-thể thay thế thông tin khí tượng tương lai.
+The peak area is also improved, but weaker and not absolute.
+average $7.5\%$ and improved at $22/24$ configurations. This shows that the branch
+Humanity helps restore part of the backbone to flatten the top, but no.
+It can replace future weather information.
 
-Day MAE chỉ giảm trung bình $1{,}7\%$. Đây là điểm cần đọc thận trọng. Adapter
-sửa tốt các lỗi có cấu trúc, đặc biệt là công suất dương vào ban đêm và sai số
-ở vùng đỉnh. Với vùng ban ngày thông thường, sai số phụ thuộc nhiều vào diễn biến
-mây và bức xạ tương lai, trong khi mô hình hiện tại chỉ dùng lịch sử quan sát.
-Vì vậy không nên diễn giải adapter như một cách giải quyết đầy đủ bài toán dự
-báo thời tiết ngắn hạn.
+Day MAE only decreases on average $1.7\%$. This is a point to read carefully.
+correct structural errors, especially positive power at night and error.
+For normal daylight hours, the error rate depends heavily on the trend.
+clouds and future radiation, whereas the current model uses only historical observations.
+So we shouldn't interpret the adapter as a complete solution to the problem.
+A short-term weather forecast.
 
-\section{Hành vi routing}
+\section{Routing behavior}
 \label{sec:routing-results}
 
-Bảng~\ref{tab:routing-summary} tóm tắt trọng số routing trung bình của ba
-expert theo giờ tương lai thuộc ban đêm hoặc ban ngày. Kết quả được lấy
-trung bình trên toàn bộ $24$ cấu hình.
+Table ~ \ref{tab:routing-summary} summarizes the average routing weight of three
+The expert in the future time of night or day.
+average across the entire $24$ configuration.
 
 \begin{table}[H]
 \centering
-\caption{Trọng số routing trung bình của ba expert. Entropy được chuẩn
-hóa theo $\log 3$; entropy thấp nghĩa là router chọn expert dứt khoát hơn.}
+\caption{The average routing weight of three experts. Entropy is standardized
+decrease $\log 3$; low entropy means the router chooses a more definitive expert.}
 \label{tab:routing-summary}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabular}{|l|c|c|c|c|}
 \hline
-\textbf{Vùng giờ tương lai} & $\boldsymbol{w_{e_0}}$ & $\boldsymbol{w_{e_1}}$ & $\boldsymbol{w_{e_2}}$ & \textbf{Entropy} \\
+\textbf{Future time zone} & $\boldsymbol{w_{e_0}}$ & $\boldsymbol{w_{e_1}}$ & $\boldsymbol{w_{e_2}}$ & \textbf{Entropy} \\
 \hline
-Ban đêm & $0{,}925$ & $0{,}041$ & $0{,}033$ & $0{,}191$ \\
-Ban ngày & $0{,}075$ & $0{,}417$ & $0{,}507$ & $0{,}677$ \\
+At night & $0{,}925$ & $0{,}041$ & $0{,}033$ & $0{,}191$ \\
+The date is & $0{,}075$ & $0{,}417$ & $0{,}507$ & $0{,}677$ \\
 \hline
 \end{tabular}
 \end{table}
 
-Router học được hành vi đúng với vai trò thiết kế. Vào ban đêm, expert
-$e_0$ gần như chiếm toàn bộ trọng số, entropy thấp. Vào ban ngày, $e_0$ gần như
-tắt, còn $e_1$ và $e_2$ cùng tham gia hiệu chỉnh. Điều này cho thấy adapter
-không bị sụp về một expert duy nhất, đồng thời phân biệt được hai chế độ
-vận hành cơ bản nhất: không phát điện và có phát điện.
+The router learns to behave properly as a designer.
+$e_0$ It takes up almost all the weight, low entropy. $e_0$ Almost.
+switches off, while $e_1$ and $e_2$ join together for adjustment. This shows that the adapter
+It's not about a single expert falling apart.
+The most basic operation: no electricity and no electricity.
 
-Kết quả routing không chứng minh rằng từng expert đã học đúng toàn bộ ý
-nghĩa vật lý được gán cho nó. Nó chỉ chứng minh một điều hẹp hơn nhưng quan
-trọng hơn: cơ chế routing có phản ứng nhất quán với chu kỳ ngày đêm, và phản ứng
-đó đi kèm với mức giảm lỗi ban đêm rất lớn trong Bảng~\ref{tab:regime-gain}.
+The routing results don't prove that every expert has learned the whole idea correctly.
+It just proves something narrower, but it's a theory.
+More importantly, the routing mechanism responds consistently to the day-night cycle, and the response is
+that comes with a very large overnight error reduction in Table ~ \ref{tab:regime-gain}.
 
-\section{Giới hạn}
+\section{Restrictions}
 \label{sec:limitations}
 
-Các kết quả trên cần được hiểu trong bốn giới hạn.
+The above results should be understood within four limits.
 
-\textbf{Một là,} toàn bộ thí nghiệm dùng một seed cố định. Bảng kết quả đủ để
-so sánh các cấu hình đã chạy, nhưng chưa phải kiểm định thống kê trên nhiều lần
-huấn luyện độc lập.
+\textbf{One is,} the entire experiment used a fixed seed.
+Compare the configurations that have been run, but not verified statistically over and over again.
+independent training.
 
-\textbf{Hai là,} dữ liệu đến từ một nhà máy. Kết luận về khả năng tổng quát sang
-nhà máy khác cần thêm dữ liệu ở vị trí địa lý, cấu hình inverter và chế độ vận
-hành khác.
+\textbf{Two is,} the data came from a factory.
+Other plants need to add data on geolocation, inverter configuration and transport mode.
+It's a different story.
 
-\textbf{Ba là,} adapter dùng cùng siêu tham số cho mọi backbone và horizon.
-Cách này công bằng cho so sánh, nhưng không đảm bảo từng cấu hình đã đạt hiệu
-năng tối ưu.
+\textbf{Thirdly,} adapters use the same superparameters for every backbone and horizon.
+It's fair to compare, but it doesn't guarantee that each configuration will work.
+Optimum power.
 
-\textbf{Bốn là,} chương này chưa có ablation theo từng thành phần bên trong
-adapter, ví dụ tắt daylight mask, tắt KL prior hoặc bỏ từng expert. Vì
-vậy không nên quy toàn bộ cải thiện cho một thành phần riêng lẻ; kết quả hiện
-tại chỉ chứng minh hiệu quả của hệ adapter hoàn chỉnh.
+\textbf{Fourthly,} this chapter does not have an ablation by internal component.
+For example, turn off the daylight mask, turn off the KL prior or drop the expert.
+So we shouldn't assign the whole improvement to a single component; the result is
+It's just demonstrating the effectiveness of a complete adapter system.

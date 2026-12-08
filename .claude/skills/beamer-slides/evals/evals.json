@@ -3,20 +3,20 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Tạo slide thuyết trình hội thảo từ báo cáo SAPRA trong Report/report.tex. Dùng template HUST Beamer có sẵn ở presentation/Slide_HUST.tex. Tôi cần bài trình bày khoảng 20-25 slide, tiếng Việt, nhấn mạnh kiến trúc SAPRA, kết quả chính, và ablation study.",
-      "expected_output": "File presentation/sapra_presentation.tex hoàn chỉnh, compile được, dùng HUST Beamer theme, tiếng Việt, 20-25 slides với đủ 5 phần (Giới thiệu, Dữ liệu, Phương pháp, Kết quả, Kết luận)",
+      "prompt": "Create a slide presentation of the seminar from the SAPRA report in report/report.tex. Use the HUST Beamer template available at presentation/Slide_HUST.tex. I need a presentation about 20-25 slide, English, highlights SAPRA architecture, key results, and ablation study.",
+      "expected_output": "File presentation/sapra_presentation.tex complete, compiled, using the HUST Beamer theme, English, 20 - 25 slides with enough 5 parts (Introduction, Data, Methods, Results, Conclusions)",
       "files": []
     },
     {
       "id": 2,
-      "prompt": "Làm beamer presentation về SAPRA cho hội nghị khoa học. Cần trình bày trong 20 phút nên khoảng 20-25 slides. Focus vào method và results.",
-      "expected_output": "File presentation/sapra_presentation.tex với đầy đủ preamble HUST, section divider, TOC, thank you page. Các số liệu khớp với report.",
+      "prompt": "Do a beamer presentation of SAPRA for a scientific conference. It needs to be presented in 20 minutes should be about 20 - 25 slides. Focus on method and results.",
+      "expected_output": "File presentation/sapra_presentation.tex with full preamble HUST, section divider, TOC, thank you page.",
       "files": []
     },
     {
       "id": 3,
-      "prompt": "Sửa lỗi chính tả trong Report/report.tex, từ 'hiện tại' thành 'hiện nay'",
-      "expected_output": "Skill beamer-slides KHÔNG được kích hoạt — đây là task sửa file report, không phải tạo slide",
+      "prompt": "Corrected the spelling error in report/report.tex, from 'forecasst' to 'forecast'",
+      "expected_output": "Skill beamer-slides are NOT enabled. This is a file report task, not a slide.",
       "files": []
     }
   ]

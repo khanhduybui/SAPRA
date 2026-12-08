@@ -118,10 +118,10 @@
 \setmainfont{Times New Roman}
 
 % Fonts for titles
-\newfontfamily{\arnosubhead}[Path=./fonts/]{Arno Pro Subhead}
-\newfontfamily{\arno}[Path=./fonts/]{Arno Pro Smbd}
-\newfontfamily{\arnobody}[Path=./fonts/]{Arno Pro}
-\newfontfamily{\arnoitalic}[Path=./fonts/]{Arno Pro Italic}
+\newfontfamily{\arnosubhead}{Times New Roman}
+\newfontfamily{\arno}{Times New Roman}
+\newfontfamily{\arnobody}{Times New Roman}
+\newfontfamily{\arnoitalic}{Times New Roman}
 
 \titleformat{\chapter}[display]
   {\arno\Huge}
@@ -213,17 +213,17 @@
     {\arno\fontsize{15pt}{1}\selectfont \textbf{\MakeUppercase\@author}}\\[0.1058cm]
     {\fontsize{14pt}{1}\selectfont \textcolor{black}{\href{mailto:\@authoremail}{\@authoremail}}}\\[0.4233cm]
     
-    % {\fontsize{15pt}{1}\selectfont \textbf{\isenglish{Field}{Ngành}: \@field}}\\[0.1058cm]
-    {\arno\fontsize{15pt}{1}\selectfont \textbf{\isenglish{Major}{Chuyên ngành}: \@major}}\\[3.5cm]
+    % {\fontsize{15pt}{1}\selectfont \textbf{Field: \@field}}\\[0.1058cm]
+    {\arno\fontsize{15pt}{1}\selectfont \textbf{Major: \@major}}\\[3.5cm]
     
     \vbox{
         
     	\begin{table}[H]
     	\begin{tabular}{l c l l} 
-    	\fontsize{14pt}{1}\selectfont\textbf{\isenglish{Thesis advisor}{Giảng viên hướng dẫn}}~~&\bf:  & \arnobody\fontsize{14pt}{1}\selectfont\@advisor \hspace{1cm} & \underline{\hspace{4cm}}\\ 
-    	& & & {\arnobody\fontsize{11pt}{1}\selectfont \isenglish{Signature of advisor}{Chữ ký GVHD}} \\
-    	% \arno\fontsize{14pt}{1}\selectfont\textbf{\isenglish{Department}{Bộ môn}}&\bf:  & \multicolumn{2}{l}{\arnobody\fontsize{14pt}{1}\selectfont\@department} \\
-    	\arno\fontsize{14pt}{1}\selectfont\textbf{\isenglish{Institute}{Khoa}}&\bf: & \multicolumn{2}{l}{\arnobody\fontsize{14pt}{1}\selectfont\@institute}
+        \fontsize{14pt}{1} \selectfont \textbf{Thesis advisor}~~& \bf: & \arnobody \fontsize{14pt}{1} \selectfont \@advisor \hspace{1cm} & \underline{\hspace{4cm}} \\
+        & & & {\arnobody \fontsize{11pt}{1} \selectfont Signature of advisor} \\
+        % \arno\fontsize{14pt}{1}\selectfont\textbf{Department}&\bf:  & \multicolumn{2}{l}{\arnobody\fontsize{14pt}{1}\selectfont\@department} \\
+        \arno\fontsize{14pt}{1}\selectfont\textbf{Institute}&\bf: & \multicolumn{2}{l}{\arnobody\fontsize{14pt}{1}\selectfont\@institute}
     	\end{tabular} 
     	\end{table}
     }
@@ -256,35 +256,35 @@
 	}{
         \begin{center}
         \Large 
-        \MakeUppercase{NHẬN XÉT CỦA GIẢNG VIÊN HƯỚNG DẪN \space \@degree}
+        \MakeUppercase{The House of the House of Lords \space \@degree}
         \end{center}
     }
     
     \begin{enumerate}
-   %  \item \isenglish{Student's information}{Thông tin sinh viên}:\\
-   %  \isenglish{Name}{Họ và tên}: \@author.
-   %  %\isenglish{Phone}{Điện thoại}: \@authorphone \quad  Email: \@authoremail\\
-   %   \quad \isenglish{Class}{Lớp}: \@authorclass \\
-   % % \isenglish{Affiliation}{Trường}: \@university.\\
-   %  \isenglish{Duration}{Thời gian thực hiện}: \@duration.
-   %  %\item \isenglish{Thesis title}{Tên luận văn}: \@title
-    \item \isenglish{Thesis statement}{Mục tiêu của \MakeLowercase{\@degree}}:\\
+   %  \item Student's information: \\
+   %  Name: \@author.
+   %  %Phone: \@authorphone \quad Email: \@authoremail \\
+   %   \quad Class: \@authorclass \\
+   % % Affiliation: \@university. \\
+   %  Duration: \@duration.
+   %  %\item Thesis title: \@title
+    \item \isenglish{Thesis statement}{The goal of \MakeLowercase{\@degree}}: \\
         \@statement
-    \item \isenglish{Declarations/Disclosures}{Kết quả đạt được}:\\
+    \item Declarations/Disclosures: \\
         \@declaration
     
     
-    \item Ý thức làm việc của sinh viên: \\Sinh viên có ý thức chủ động, tuân thủ đầy đủ quy định. \\
+    \item Student working awareness: \\ Students are proactive, fully compliant with regulations.\\
     % \@attestation
     
     
-    \signbox{\isenglish{Thesis Advisor}{Giảng viên hướng dẫn}}{\@advisor}
+    \signbox{Thesis Advisor}{\@advisor}
     \end{enumerate}
 
     % \begin{figure}[H]
     % \centering
     % \includegraphics[width=1\linewidth]{danhgia3.png}
-    % % \caption{Đánh giá của Giảng viên hướng dẫn}
+    % % \caption{Review by the Teacher of Instruction}
     % % \label{fig:enter-label}
     \newpage
 }
@@ -307,13 +307,13 @@
 % 	\pagenumbering{roman}
 % 	\setcounter{page}{3}
 	\pagestyle{fancy}
-	\lhead{\isenglish[#1]{Thesis advisor}{Giảng viên hướng dẫn}: \@advisor} \rhead{\@author}
+	\lhead{\isenglish[#1] {Thesis advisor}{Teaching instruction}: \@advisor} \rhead{\@author}
 	\renewcommand{\headrulewidth}{0.0pt} 
 	\begin{center}
 	%\vspace*{1pt}
 	%\Large \textcolor{Crimson}{\textit{\@title}} \normalsize\\
 	\vspace*{15pt}
-	\bf \isenglish[#1]{Abstract}{Tóm tắt nội dung đồ án} \\ \rm
+	\bf \isenglish[#1] {Abstract}{Summary of the contents of the draft} \\ \rm
 	\end{center}
 	\onehalfspacing %Harvard registrar requests that abstract is double spaced
 	#2
@@ -335,7 +335,7 @@
 	\pagestyle{fancy}
 	\newpage
 	\thispagestyle{fancy} 
-	\isenglish{\chapter*{Author List}}{\chapter*{Danh sách tác giả}}
+	\isenglish{\chapter*{Author List}}{\chapter*{List of authors}}
 	\noindent #1
 	\newpage \rm
 	}
@@ -343,7 +343,7 @@
 
 % the acknowledgments page
 \newcommand{\acknowledgments}[1]{
-    \isenglish{\chapter*{Acknowledgments}}{\chapter*{Lời cảm ơn}}
+    \isenglish{\chapter*{Acknowledgments}}{\chapter*{Thankfulness}}
     \pagestyle{fancy}
 	\noindent
 	\onehalfspacing
@@ -365,7 +365,7 @@
 \begin{flushright}
 \vbox{
     \begin{center}
-	\textit{\@universitycity, \isenglish{date}{ngày} \space \space \space \isenglish{month}{tháng} \space \space \space \isenglish{year}{năm} \@degreeyear}
+	\textit{\@universitycity, date \space \space \space month \space \space \space year \@degreeyear}
 	\\ #1
 	\\~
 	\\~
