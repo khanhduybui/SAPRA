@@ -2,7 +2,7 @@
 
 Run after regenerating results, before building the final PDF:
 
-    py tools/verify_paper.py
+    python code/paper/verify_paper.py
 
 Exits non-zero if any table row or headline claim disagrees with the artifacts,
 so table drift cannot survive a rebuild unnoticed.
@@ -118,7 +118,7 @@ for token in ("2{,}657", "2{,}493", "29/30", "28/30", "546{,}682", "23.8", "19.3
     check(token in TEX, f"expected token missing from report.tex: {token}")
 
 # ---- no stale artefacts of earlier drafts -----------------------------------
-for stale in ("2{,}900", "78{,}000", "1.5\\%$ ở 24", "22.8\\%$ ở 336"):
+for stale in ("2{,}900", "78{,}000", "1.5\\%$ at 24", "22.8\\%$ at 336"):
     check(stale not in TEX, f"stale text still present: {stale}")
 
 # ---- Diebold-Mariano ---------------------------------------------------------
@@ -130,11 +130,11 @@ check(f"DM$={_dm['dm_mae']:.2f}$" in TEX,
 _p = [r["p"] for r in _dm["by_horizon"]]
 _n = len(_p)
 _raw = sum(1 for p in _p if p < 0.05)
-check(f"{_raw}/{_n} bước" in TEX,
+check(f"{_raw}/{_n} forecast steps" in TEX,
       f"per-step DM count does not match the artifact ({_raw}/{_n})")
 _ps = sorted(_p)
 _bh = max((i + 1 for i, p in enumerate(_ps) if p <= 0.05 * (i + 1) / _n), default=0)
-check(f"$q=0.05$, {_bh} bước" in TEX,
+check(f"$q=0.05$, {_bh} steps" in TEX,
       f"Benjamini-Hochberg count does not match the artifact ({_bh})")
 
 # ---- commands mangled into control characters -------------------------------
